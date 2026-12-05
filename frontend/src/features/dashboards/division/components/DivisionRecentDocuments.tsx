@@ -1,6 +1,6 @@
 import { useState } from "react";
 import Pagination from "../../../../components/common/Pagination";
-import DashboardTabs from "./DivisionTabs";
+import DashboardTabs, { type TabItem } from "./DivisionTabs";
 
 type DocStatus = "pending" | "ongoing" | "completed";
 type DocType = "Incoming" | "Outgoing";

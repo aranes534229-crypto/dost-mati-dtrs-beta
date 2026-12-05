@@ -2,8 +2,8 @@ import { useMemo, useState } from "react";
 import PageMeta from "../../../../components/common/PageMeta";
 import SystemDocumentOverview from "../../../../components/super_admin/SuperAdminDocumentOverview";
 import SuperAdminUserStats from "../../../../components/super_admin/SuperAdminUserStats";
-import SystemLogsPreview from "../../../../components/super_admin/SystemLogsPreview";
-import UserActivityFeed from "../../../../components/super_admin/UserActivityFeed";
+import SystemLogsPanel from "../../../../components/super_admin/SystemLogsPanel";
+import UserActivityPanel from "../../../../components/super_admin/UserActivityPanel";
 import DashboardTabs, { type TabItem } from "../../division/components/DivisionTabs";
 
 type SuperAdminTab = "overview" | "activity" | "logs";
@@ -70,13 +70,13 @@ export default function SuperAdminDashboard() {
 
         {activeTab === "activity" && (
           <div className="col-span-12">
-            <UserActivityFeed />
+            <UserActivityPanel />
           </div>
         )}
 
         {activeTab === "logs" && (
           <div className="col-span-12">
-            <SystemLogsPreview />
+            <SystemLogsPanel />
           </div>
         )}
       </div>
