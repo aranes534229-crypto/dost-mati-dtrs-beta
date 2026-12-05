@@ -1,5 +1,6 @@
 import {
   Column,
+  CreateDateColumn,
   Entity,
   JoinColumn,
   OneToMany,
@@ -8,6 +9,9 @@ import {
   UpdateDateColumn,
 } from "typeorm";
 import { DocumentFileEntity } from "../../document-file/entities/document-file.entity";
+import { IncomingDocumentAssignmentEntity } from "./incoming-document-assignment.entity";
+import { IncomingDocumentAssignmentCountEntity } from "./incoming-document-assignment-count.entity";
+import { IncomingDocumentRoutingEntity } from "./incoming-document-routing.entity";
 import { IncomingDocumentStatusHistoryEntity } from "./incoming-document-status-history-entity";
 
 export enum IncomingDocumentStatus {
@@ -21,38 +25,78 @@ export class IncomingDocumentEntity {
   @PrimaryGeneratedColumn("uuid")
   id!: string;
 
-  @Column({ type: "uuid" })
+  @Column({
+    type: "uuid",
+    unique: true,
+    nullable: false,
+  })
   document_file_id!: string;
 
   @OneToOne(() => DocumentFileEntity, {
-    onDelete: "RESTRICT",
+    nullable: false,
+    onDelete: "CASCADE",
     onUpdate: "CASCADE",
   })
-  @JoinColumn({ name: "document_file_id" })
+  @JoinColumn({
+    name: "document_file_id",
+    foreignKeyConstraintName: "fk_incoming_documents_document_file",
+  })
   document_file!: DocumentFileEntity;
 
-  @Column({ type: "text" })
+  @Column({
+    type: "bigint",
+    default: () => "nextval('incoming_document_tracking_seq'::regclass)",
+    nullable: false,
+    unique: true,
+  })
+  tracking_sequence!: string;
+
+  @Column({
+    type: "text",
+    nullable: false,
+  })
   subject!: string;
 
-  @Column({ type: "text", nullable: true })
-  sender!: string | null;
+  @Column({
+    type: "text",
+    nullable: false,
+  })
+  document_from!: string;
 
-  @Column({ type: "text", nullable: true })
-  recipient!: string | null;
+  @Column({
+    type: "text",
+    name: "to",
+    nullable: false,
+  })
+  recipient!: string;
 
-  @Column({ type: "date", nullable: true })
-  date_received!: Date | null;
-
-  @Column({ type: "text", nullable: true })
-  summary!: string | null;
+  @Column({
+    type: "date",
+    nullable: false,
+  })
+  date_received!: string;
 
   @Column({
     type: "enum",
     enum: IncomingDocumentStatus,
     enumName: "incoming_document_status",
     default: IncomingDocumentStatus.PENDING,
+    nullable: false,
   })
   status!: IncomingDocumentStatus;
+
+  @Column({
+    type: "text",
+    nullable: false,
+  })
+  summary!: string;
+
+  @UpdateDateColumn({
+    type: "timestamptz",
+    default: () => "now()",
+    nullable: false,
+  })
+  updated_at!: Date;
 
   @OneToMany(
     () => IncomingDocumentStatusHistoryEntity,
@@ -60,9 +104,27 @@ export class IncomingDocumentEntity {
   )
   status_histories!: IncomingDocumentStatusHistoryEntity[];
 
-  @UpdateDateColumn({
+  @OneToMany(
+    () => IncomingDocumentRoutingEntity,
+    (routing) => routing.incoming_document,
+  )
+  routings!: IncomingDocumentRoutingEntity[];
+
+  @OneToMany(
+    () => IncomingDocumentAssignmentEntity,
+    (assignment) => assignment.incoming_document,
+  )
+  assignments!: IncomingDocumentAssignmentEntity[];
+
+  @CreateDateColumn({
     type: "timestamptz",
     default: () => "CURRENT_TIMESTAMP",
   })
-  updated_at!: Date;
+  created_at!: Date;
+
+  @OneToOne(
+    () => IncomingDocumentAssignmentCountEntity,
+    (counter) => counter.incoming_document,
+  )
+  assignment_counts!: IncomingDocumentAssignmentCountEntity;
 }

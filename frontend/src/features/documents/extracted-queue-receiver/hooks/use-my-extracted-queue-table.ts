@@ -2,12 +2,14 @@ import { useCallback, useMemo, useState } from "react";
 import { useDebounce } from "use-debounce";
 import { useInfiniteScrollSentinel } from "../../../../hooks/user-infinite-scroll-sentinel";
 import type { Decision } from "../../extraction/types/extraction-types";
+import { useRegenerateTrackingModal } from "../../incoming/shared/tracking/hooks/use-regenerate-tracking-modal";
 import type {
   ExtractedDocumentQueueSort,
   ExtractedDocumentQueueStatus,
   MyExtractedDocumentQueue,
 } from "../types/extracted-queue-receiver-types";
 import { useMyExtractedDocumentQueues } from "./api/use-my-extracted-document-queues";
+import { useDeleteQueueModal } from "./use-delete-queue-modal";
 
 export function useMyExtractedQueueTable() {
   const [search, setSearch] = useState("");
@@ -28,7 +30,7 @@ export function useMyExtractedQueueTable() {
     hasNextPage,
     isFetchingNextPage,
   } = useMyExtractedDocumentQueues({
-    file_name: debouncedSearch || undefined,
+    file_name: debouncedSearch.trim() || undefined,
     decision: filterDecision === "All" ? undefined : filterDecision,
     status: filterStatus === "All" ? undefined : filterStatus,
     sort,
@@ -40,7 +42,10 @@ export function useMyExtractedQueueTable() {
   );
 
   const hasFilters =
-    !!search || filterDecision !== "All" || filterStatus !== "All" || sort !== "newest";
+    !!search.trim() ||
+    filterDecision !== "All" ||
+    filterStatus !== "All" ||
+    sort !== "newest";
 
   const loadMore = useCallback(() => {
     if (hasNextPage && !isFetchingNextPage) fetchNextPage();
@@ -66,9 +71,26 @@ export function useMyExtractedQueueTable() {
     setSort((prev) => (prev === "newest" ? "oldest" : "newest"));
   }
 
-  // action targets (modals/handlers will be wired later)
-  const [viewTarget, setViewTarget] = useState<MyExtractedDocumentQueue | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<MyExtractedDocumentQueue | null>(null);
+  const deleteModal = useDeleteQueueModal();
+
+  // Tracking link / QR regeneration for the selected row.
+  const [trackingTarget, setTrackingTarget] = useState<MyExtractedDocumentQueue | null>(
+    null,
+  );
+  const trackingModal = useRegenerateTrackingModal();
+
+  const openTracking = useCallback(
+    (item: MyExtractedDocumentQueue) => {
+      setTrackingTarget(item);
+      trackingModal.open(item.document_file_id);
+    },
+    [trackingModal.open],
+  );
+
+  const closeTracking = useCallback(() => {
+    trackingModal.close();
+    setTrackingTarget(null);
+  }, [trackingModal.close]);
 
   return {
     isLoading,
@@ -91,9 +113,10 @@ export function useMyExtractedQueueTable() {
     mobileSentinelRef: mobileScroll.sentinelRef,
     desktopScrollRef: desktopScroll.rootRef,
     desktopSentinelRef: desktopScroll.sentinelRef,
-    viewTarget,
-    setViewTarget,
-    deleteTarget,
-    setDeleteTarget,
+    deleteModal,
+    trackingModal,
+    trackingTarget,
+    openTracking,
+    closeTracking,
   };
 }

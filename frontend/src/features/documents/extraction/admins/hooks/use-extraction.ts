@@ -33,6 +33,8 @@ export function useExtraction(direction: DocumentDirection) {
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [outcome, setOutcome] = useState<ExtractionOutcome | null>(null);
   const logId = useRef(0);
+  // Persisted across retries so a retry reuses the same key (same as useReceiverUpload).
+  const idempotencyKeyRef = useRef<string | null>(null);
 
   useExitConfirmation(phase === "source" || phase === "llm");
 
@@ -41,6 +43,7 @@ export function useExtraction(direction: DocumentDirection) {
     setLogs([]);
     setOutcome(null);
     logId.current = 0;
+    idempotencyKeyRef.current = null;
   }, []);
 
   /**
@@ -51,6 +54,8 @@ export function useExtraction(direction: DocumentDirection) {
    */
   const start = useCallback(
     async (file: File): Promise<ExtractionResult> => {
+      const idempotencyKey = idempotencyKeyRef.current ?? crypto.randomUUID();
+      idempotencyKeyRef.current = idempotencyKey;
       reset();
 
       const log = (level: LogLevel, message: string) =>
@@ -79,12 +84,25 @@ export function useExtraction(direction: DocumentDirection) {
         /* ── PHASE 1: source extraction (client-side pdf.js + optional OCR) ── */
         setPhase("source");
         log("info", `Loading ${file.name}`);
-        log("info", "Parsing PDF with pdf.js…");
+        log("info", "Parsing PDF…");
 
         let result: PdfExtractionResult;
 
         try {
-          result = await extractPdf(file);
+          result = await extractPdf(file, {
+            onChunk: (chunk) => {
+              const page = chunk.chunkId.split("-")[0].slice(1);
+
+              const sourceLabel = chunk.source === "ocr" ? "OCR" : "text";
+
+              log(
+                "info",
+                `Page ${page} • ${sourceLabel} • confidence ${Math.round(chunk.confidence * 100)}%`,
+              );
+            },
+            onPage: (page, count) =>
+              log("info", `Page ${page} done: ${count} chunk(s) collected`),
+          });
         } catch (err) {
           return fail(`Source extraction failed: ${errMsg(err)}`, {
             ok: false,
@@ -151,6 +169,13 @@ export function useExtraction(direction: DocumentDirection) {
               )
             : 0;
 
+        const stats = result.statistics;
+
+        log(
+          "info",
+          `Pages: ${stats.textPages} text, ${stats.ocrPages} OCR, ${stats.mixedPages} mixed, ${stats.emptyPages} empty`,
+        );
+
         log(
           "success",
           `Source extraction complete: ${totalChunks} chunks across ${result.totalPages} pages (avg source confidence ${avgSource}%)`,
@@ -158,6 +183,10 @@ export function useExtraction(direction: DocumentDirection) {
 
         /* ── PHASE 2: LLM field extraction (backend) ── */
         setPhase("llm");
+        log(
+          "info",
+          "Sending chunks to LLM for field extraction… This may take a minute or so.",
+        );
 
         const request: ExtractionRequest = {
           documentType: direction,
@@ -180,7 +209,7 @@ export function useExtraction(direction: DocumentDirection) {
         let response: ExtractionResponse;
 
         try {
-          response = await extractionService.extractFields(request);
+          response = await extractionService.extractFields(request, idempotencyKey);
         } catch (err) {
           const message = getApiErrorMessage(
             err,
@@ -261,10 +290,6 @@ export function useExtraction(direction: DocumentDirection) {
           rows,
           decision,
           minEffective,
-          assignedDivision:
-            direction === "incoming" && decision === "ACCEPT"
-              ? "Planning and Design Division"
-              : null,
         });
 
         setPhase("done");

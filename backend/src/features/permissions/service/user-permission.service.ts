@@ -63,6 +63,18 @@ export class UserPermissionService {
   ): Promise<void> {
     this.validateManagementPermissions(dto);
     await this.dataSource.transaction(async (manager) => {
+      // Lock the user row first: concurrent PUTs for the same user are
+      // serialized, so the check-then-create of the user_permissions row
+      // cannot race on the user_id unique constraint.
+      const user = await this.userPermissionRepository.findByUserIdForUpdate(
+        userId,
+        manager,
+      );
+
+      if (!user) {
+        throw new NotFoundException("User not found");
+      }
+
       const userPermission = await this.createUserPermissionAsync(userId, manager);
 
       await this.userManagementPermissionRepository.save(
@@ -76,10 +88,10 @@ export class UserPermissionService {
   }
 
   private validateManagementPermissions(dto: SetUserManagementPermissionDto): void {
-    if (dto.deactivate === false) {
+    if (dto.disable === false) {
       if (dto.reactivate === true || dto.delete === true) {
         throw new BadRequestException(
-          "reactivate and delete cannot be granted when deactivate is not granted",
+          "reactivate and delete cannot be granted when disable is not granted",
         );
       }
     }
@@ -101,7 +113,7 @@ export class UserPermissionService {
             add: managementPermissions.add,
             edit: managementPermissions.edit,
             reset_password: managementPermissions.reset_password,
-            deactivate: managementPermissions.deactivate,
+            disable: managementPermissions.disable,
             reactivate: managementPermissions.reactivate,
             delete: managementPermissions.delete,
           }

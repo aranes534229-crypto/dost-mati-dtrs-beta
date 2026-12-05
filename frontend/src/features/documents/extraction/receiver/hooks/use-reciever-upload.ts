@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -34,10 +34,13 @@ export function useReceiverUpload() {
   const { mutateAsync, reset: resetMutation } = useMutation({
     mutationFn: receiverUploadService.upload,
   });
+  const queryClient = useQueryClient();
 
   const mountedRef = useRef(true);
   // Kept so Retry re-sends without redoing OCR.
   const chunksRef = useRef<ReceiverChunk[] | null>(null);
+  // Persisted across retries so a retry reuses the same key.
+  const idempotencyKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -58,11 +61,17 @@ export function useReceiverUpload() {
       setShowResult(false);
       setStatus("queueing");
       try {
-        const data = await mutateAsync({ file: f, chunks });
+        const key = idempotencyKeyRef.current ?? crypto.randomUUID();
+        idempotencyKeyRef.current = key;
+        const data = await mutateAsync({ file: f, chunks, idempotencyKey: key });
         if (!mountedRef.current) return;
 
         setResult(data);
         setStatus("queued");
+
+        void queryClient.invalidateQueries({
+          queryKey: ["my-extracted-document-queues"],
+        });
       } catch (err) {
         if (!mountedRef.current) return;
         setStatus("queue_failed");
@@ -75,7 +84,7 @@ export function useReceiverUpload() {
         }
       }
     },
-    [mutateAsync],
+    [mutateAsync, queryClient],
   );
 
   const backToIdle = useCallback((title: string, description: string) => {
@@ -135,6 +144,7 @@ export function useReceiverUpload() {
 
   const startOver = useCallback(() => {
     chunksRef.current = null;
+    idempotencyKeyRef.current = null;
     resetMutation();
     setResult(null);
     setShowResult(false);

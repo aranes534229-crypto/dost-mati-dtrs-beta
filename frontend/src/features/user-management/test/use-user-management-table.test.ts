@@ -7,7 +7,7 @@
  *   It is the glue layer: it calls `useUsers` with the right filter params,
  *   debounces the search box (400ms), decides whether "Load more" should fire
  *   (hasNextPage && !isFetchingNextPage), and exposes modal open/close state
- *   for Add/Edit/Deactivate/ResetPassword modals.
+ *   for Add/Edit/Disable/ResetPassword modals.
  *
  * WHAT WE MOCK:
  *   - `./use-users` — fully mocked so we control isLoading, hasNextPage,
@@ -25,12 +25,13 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useUserManagementTable } from "../hooks/use-user-management-table";
 
-const { mockUseUsers, mockUseInfiniteScrollSentinel, mockFetchNextPage } =
-  vi.hoisted(() => ({
+const { mockUseUsers, mockUseInfiniteScrollSentinel, mockFetchNextPage } = vi.hoisted(
+  () => ({
     mockUseUsers: vi.fn(),
     mockFetchNextPage: vi.fn(),
     mockUseInfiniteScrollSentinel: vi.fn(),
-  }));
+  }),
+);
 
 vi.mock("../hooks/use-users", () => ({
   useUsers: mockUseUsers,
@@ -137,7 +138,7 @@ describe("useUserManagementTable", () => {
 
       expect(result.current.addModal).toBe(false);
       expect(result.current.editTarget).toBeNull();
-      expect(result.current.deactivateTarget).toBeNull();
+      expect(result.current.disableTarget).toBeNull();
       expect(result.current.resetTarget).toBeNull();
     });
 
@@ -452,9 +453,7 @@ describe("useUserManagementTable", () => {
        * flattened + mapped SystemUser[] array. The real mapper handles role
        * translation and date formatting.
        */
-      mockUseUsers.mockReturnValue(
-        mockUseUsersReturn({ data: MOCK_DATA }),
-      );
+      mockUseUsers.mockReturnValue(mockUseUsersReturn({ data: MOCK_DATA }));
 
       const { result } = renderHook(() => useUserManagementTable());
 
@@ -574,7 +573,7 @@ describe("useUserManagementTable", () => {
       expect(result.current.editTarget).toEqual(target);
     });
 
-    it("setDeactivateTarget stores the user to deactivate", () => {
+    it("setDisableTarget stores the user to disable", () => {
       const { result } = renderHook(() => useUserManagementTable());
 
       const user = {
@@ -587,8 +586,8 @@ describe("useUserManagementTable", () => {
         createtAt: "Mar 2025",
       };
 
-      act(() => result.current.setDeactivateTarget(user));
-      expect(result.current.deactivateTarget).toEqual(user);
+      act(() => result.current.setDisableTarget(user));
+      expect(result.current.disableTarget).toEqual(user);
     });
 
     it("setResetTarget stores the user whose password is being reset", () => {
@@ -615,7 +614,17 @@ describe("useUserManagementTable", () => {
     it("setEditTarget(null) clears the edit target", () => {
       const { result } = renderHook(() => useUserManagementTable());
 
-      act(() => result.current.setEditTarget({ id: "u-1", name: "A", position: "", role: "Admin", email: "", contact: "", createtAt: "" }));
+      act(() =>
+        result.current.setEditTarget({
+          id: "u-1",
+          name: "A",
+          position: "",
+          role: "Admin",
+          email: "",
+          contact: "",
+          createtAt: "",
+        }),
+      );
       expect(result.current.editTarget).not.toBeNull();
 
       act(() => result.current.setEditTarget(null));

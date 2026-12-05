@@ -12,7 +12,7 @@ import { PaginatedResponse } from "../../../common/pagination/paginated-response
 import { capitalizeWords } from "../../../util/capitalizer";
 import { UserPermissionsRepository } from "../../permissions/repository/user-permissions.repository";
 import { CreateUserDto } from "../dto/create/create-user-dto";
-import { FindDeactivatedUsersQueryDto } from "../dto/queries/find-deactivated-user-query-dto";
+import { FindDisabledUsersQueryDto } from "../dto/queries/find-disabled-user-query-dto";
 import { FindUsersQueryDto } from "../dto/queries/find-user-query-dto";
 import { CurrentUserResponseDto } from "../dto/response/current-user-response-dto";
 import { UserWithRelationResponseDto } from "../dto/response/userWithRelation-response-dto";
@@ -47,15 +47,18 @@ export class UserService {
     dto.division_name = user.division?.division_name;
     dto.role = user.role.name;
     dto.created_at = user.created_at;
-    dto.deactivated_at = user.deactivated_at ?? null;
+    dto.disabled_at = user.disabled_at ?? null;
 
     return dto;
   }
 
   async create(userData: CreateUserDto): Promise<void> {
     return this.dataSource.transaction(async (manager) => {
-      const existingUserWithThisEmail = await this.userRepository.findByEmail(
+      // Lock the email slot (unique) so concurrent creates of the same
+      // email cannot both pass the existence check and race on insert.
+      const existingUserWithThisEmail = await this.userRepository.findByEmailForUpdate(
         userData.email,
+        manager,
       );
 
       if (existingUserWithThisEmail) {
@@ -183,7 +186,7 @@ export class UserService {
               add: managementPermissions.add,
               edit: managementPermissions.edit,
               reset_password: managementPermissions.reset_password,
-              deactivate: managementPermissions.deactivate,
+              disable: managementPermissions.disable,
               reactivate: managementPermissions.reactivate,
               delete: managementPermissions.delete,
             }
@@ -226,11 +229,11 @@ export class UserService {
     };
   }
 
-  async findAllDeactivated(
-    query: FindDeactivatedUsersQueryDto,
+  async findAllDisabled(
+    query: FindDisabledUsersQueryDto,
   ): Promise<PaginatedResponse<UserWithRelationResponseDto>> {
     const { users, nextCursor } =
-      await this.userRepository.findAllDeactivatedWithRelation(query);
+      await this.userRepository.findAllDisabledWithRelation(query);
 
     return {
       data: users.map((user) => this.toDto(user)),
@@ -240,14 +243,19 @@ export class UserService {
 
   async update(id: string, dto: UpdateUserDto): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
-      const user = await this.userRepository.findById(id, manager);
+      // Lock the target user row so concurrent updates to the same user
+      // are serialized instead of racing on the email unique constraint.
+      const user = await this.userRepository.findByIdForUpdate(id, manager);
 
       if (!user) {
         throw new NotFoundException("User not found.");
       }
 
       if (dto.email && dto.email !== user.email) {
-        const existingUser = await this.userRepository.findByEmail(dto.email, manager);
+        const existingUser = await this.userRepository.findByEmailForUpdate(
+          dto.email,
+          manager,
+        );
 
         if (existingUser && existingUser.id !== id) {
           throw new ConflictException({
@@ -325,11 +333,11 @@ export class UserService {
     }
   }
 
-  async deactivate(id: string, currUserId: string): Promise<void> {
+  async disable(id: string, currUserId: string): Promise<void> {
     if (id === currUserId)
-      throw new BadRequestException("You cannot deactivate your own account");
+      throw new BadRequestException("You cannot disable your own account");
 
-    const res = await this.userRepository.deactivate(id);
+    const res = await this.userRepository.disable(id);
 
     if (!res) throw new NotFoundException("User not found");
   }

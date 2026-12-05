@@ -1,9 +1,9 @@
 export type UserManagementPermissions = {
-  view: boolean
+  view: boolean;
   add: boolean;
   edit: boolean;
   reset_password: boolean;
-  deactivate: boolean;
+  disable: boolean;
   reactivate: boolean;
   delete: boolean;
 };

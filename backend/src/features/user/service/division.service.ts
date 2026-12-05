@@ -1,4 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { EntityManager } from "typeorm/browser";
 import { PaginatedResponse } from "../../../common/pagination/paginated-response";
 import { capitalizeWords } from "../../../util/capitalizer";
 import { FindDivisionsQueryDto } from "../dto/queries/find-divisions-query-dto";
@@ -41,6 +42,14 @@ export class DivisionService {
       data: divisions.map((division) => this.toDto(division)),
       nextCursor,
     };
+  }
+
+  async findById(id: string, manager?: EntityManager): Promise<DivisionEntity> {
+    const division = await this.repository.findOne(id, manager);
+
+    if (!division) throw new NotFoundException("Division does not exist");
+
+    return division;
   }
 
   async updateName(id: string, dto: UpdateDivisionDto) {

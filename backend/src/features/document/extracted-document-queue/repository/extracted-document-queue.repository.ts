@@ -3,12 +3,16 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { EntityManager, Repository } from "typeorm";
 import { decodeCursor, encodeCursor } from "../../../../common/pagination/cursor";
 import { PaginatedResponse } from "../../../../common/pagination/paginated-response";
+import { escapeLike } from "../../../../util/escapeLike";
 import { FindExtractedDocumentQueuesQueryDto } from "../dto/find-extracted-document-queues-query.dto";
 import {
   ExtractedDocumentQueueSort,
   FindMyExtractedDocumentQueuesQueryDto,
 } from "../dto/find-my-extracted-document-queues-query.dto";
-import { ExtractedDocumentQueueEntity } from "../entities/extracted-document-queue.entity";
+import {
+  ExtractedDocumentQueueEntity,
+  ExtractedDocumentQueueStatus,
+} from "../entities/extracted-document-queue.entity";
 import { ExtractedDocumentQueueCursor } from "../types/extracted-document-queue.cursor";
 
 @Injectable()
@@ -29,6 +33,16 @@ export class ExtractedDocumentQueueRepository {
     return repo.save(repo.create(data));
   }
 
+  async findOneForUpdate(
+    queueId: string,
+    manager: EntityManager,
+  ): Promise<ExtractedDocumentQueueEntity | null> {
+    return manager.getRepository(ExtractedDocumentQueueEntity).findOne({
+      where: { id: queueId },
+      lock: { mode: "pessimistic_write" },
+    });
+  }
+
   async findAll(
     query: FindExtractedDocumentQueuesQueryDto,
   ): Promise<PaginatedResponse<ExtractedDocumentQueueEntity>> {
@@ -45,11 +59,14 @@ export class ExtractedDocumentQueueRepository {
       .createQueryBuilder("queue")
       .leftJoinAndSelect("queue.document_file", "document_file")
       .leftJoin("document_file.uploader", "uploader")
-      .addSelect(["uploader.id", "uploader.full_name"]);
+      .addSelect(["uploader.id", "uploader.full_name"])
+      .where("queue.status = :status", {
+        status: ExtractedDocumentQueueStatus.PENDING,
+      });
 
     if (uploader_name) {
       queryBuilder.andWhere("uploader.full_name ILIKE :uploaderName", {
-        uploaderName: `%${uploader_name}%`,
+        uploaderName: `%${escapeLike(uploader_name)}%`,
       });
     }
 
@@ -154,7 +171,7 @@ export class ExtractedDocumentQueueRepository {
 
     if (file_name) {
       queryBuilder.andWhere("document_file.file_name ILIKE :fileName", {
-        fileName: `%${file_name}%`,
+        fileName: `%${escapeLike(file_name)}%`,
       });
     }
 
@@ -232,5 +249,88 @@ export class ExtractedDocumentQueueRepository {
       data: queues,
       nextCursor,
     };
+  }
+
+  async findById(
+    id: string,
+    manager?: EntityManager,
+  ): Promise<ExtractedDocumentQueueEntity | null> {
+    const repository =
+      manager?.getRepository(ExtractedDocumentQueueEntity) ?? this.repository;
+
+    return repository.findOne({
+      where: { id },
+    });
+  }
+
+  async findOneByIdWithJoin(
+    id: string,
+    manager?: EntityManager,
+  ): Promise<ExtractedDocumentQueueEntity | null> {
+    const repo = !manager
+      ? this.repository
+      : manager.getRepository(ExtractedDocumentQueueEntity);
+
+    return repo.findOne({
+      where: { id },
+      relations: {
+        document_file: {
+          uploader: true,
+        },
+      },
+    });
+  }
+
+  async findOneById(
+    id: string,
+    manager?: EntityManager,
+  ): Promise<ExtractedDocumentQueueEntity | null> {
+    const repo = manager
+      ? manager.getRepository(ExtractedDocumentQueueEntity)
+      : this.repository;
+
+    return repo.findOne({
+      where: { id },
+    });
+  }
+
+  async findQueueByDocumentFileId(
+    documentFileId: string,
+  ): Promise<{
+    id: string;
+    status: ExtractedDocumentQueueStatus;
+    created_at: Date;
+  } | null> {
+    return this.repository.findOne({
+      where: {
+        document_file_id: documentFileId,
+      },
+      select: {
+        id: true,
+        status: true,
+        created_at: true,
+      },
+    });
+  }
+
+  async updateStatus(
+    id: string,
+    status: ExtractedDocumentQueueEntity["status"],
+    manager?: EntityManager,
+  ): Promise<boolean> {
+    const repository =
+      manager?.getRepository(ExtractedDocumentQueueEntity) ?? this.repository;
+
+    const result = await repository.update({ id }, { status });
+
+    return (result.affected ?? 0) > 0;
+  }
+
+  async delete(id: string, manager?: EntityManager): Promise<boolean> {
+    const repo = manager?.getRepository(ExtractedDocumentQueueEntity) ?? this.repository;
+
+    const res = await repo.delete(id);
+
+    return (res.affected ?? 0) > 0;
   }
 }

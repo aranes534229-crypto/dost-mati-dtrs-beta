@@ -3,7 +3,6 @@ import MetricCard from "../dashboard/MetricCard";
 import type { MetricTone } from "../dashboard/tone";
 
 // ── Icons (inherit color from the MetricCard tone chip) ───────────────
-
 function FolderIcon({ className }: { className?: string }) {
   return (
     <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
@@ -56,7 +55,7 @@ interface MetricDef {
 }
 
 // ── Component ─────────────────────────────────────────────────────────
-// Only four KPIs — the rest of the breakdown lives inside the Analytics chart.
+// Only four KPIs — the rest of the breakdown lives in the Status Overview card.
 export default function AdminMetrics() {
   const metrics: MetricDef[] = [
     {

@@ -1,27 +1,27 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { getApiErrorMessage } from "../../../../../../lib/api-error";
-import { AdminsUploadService } from "../../admins-upload-service";
+import { AdminDocumentUploadService } from "../../admin-document-upload-service";
+import type { CreateOutgoingDocumentInput } from "../../types/create-outgoing-document";
 
 export function useCreateOutgoingDocument() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: AdminsUploadService.createOutgoingDocument,
+    mutationFn: (payload: CreateOutgoingDocumentInput) =>
+      AdminDocumentUploadService.createOutgoingDocument({
+        ...payload,
+        idempotencyKey: crypto.randomUUID(),
+      }),
 
-    onSuccess: async (result) => {
-      toast.success("Outgoing document created successfully.", {
-        description: `Document code: ${result.code}`,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ["outgoing-documents"],
       });
-
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: ["outgoing-documents"],
-        }),
-      ]);
     },
 
     onError: (error) => {
+      console.log(error);
       toast.error(getApiErrorMessage(error, "Failed to create outgoing document."));
     },
   });

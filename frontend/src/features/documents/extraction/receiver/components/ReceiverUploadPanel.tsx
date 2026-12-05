@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { buildTrackingUrl } from "../../../../../lib/tracking-url";
 import PdfDropzone from "../../admins/components/PDFDropzone";
 import { useReceiverUpload } from "../hooks/use-reciever-upload";
 import UploadProcessingCard from "./UploadProcessingCard";
@@ -27,6 +29,26 @@ export default function ReceiverUploadPanel() {
 
   const viewingResult = status === "queued" && showResult && !!result;
 
+  // The tracking link is shown once. Warn before leaving if it was never
+  // copied, downloaded or shared.
+  const [linkShared, setLinkShared] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+
+  const trackingUrl = result?.trackingToken
+    ? buildTrackingUrl(result.trackingToken)
+    : null;
+  const needsConfirm = status === "queued" && !!trackingUrl && !linkShared;
+
+  const handleUploadAnother = () => {
+    if (needsConfirm && !confirmDiscard) {
+      setConfirmDiscard(true);
+      return;
+    }
+    setLinkShared(false);
+    setConfirmDiscard(false);
+    startOver();
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -55,6 +77,11 @@ export default function ReceiverUploadPanel() {
         {file && status === "queued" && !viewingResult && (
           <UploadSuccessCard
             fileName={file.name}
+            trackingUrl={trackingUrl}
+            onTrackingShared={() => {
+              setLinkShared(true);
+              setConfirmDiscard(false);
+            }}
             onViewResults={result ? openResult : undefined}
           />
         )}
@@ -63,6 +90,16 @@ export default function ReceiverUploadPanel() {
           <UploadResultCard fileName={file.name} result={result} />
         )}
       </div>
+
+      {status === "queued" && !viewingResult && confirmDiscard && (
+        <p
+          role="alert"
+          className="text-theme-xs font-medium text-warning-700 dark:text-warning-400"
+        >
+          The client tracking link can&apos;t be shown again. Copy or download it first,
+          or continue to discard it.
+        </p>
+      )}
 
       {/* Button bar: secondary on the left, forward action on the right */}
       <div className="flex items-center justify-between gap-3 border-t border-gray-100 pt-4 dark:border-white/5">
@@ -75,6 +112,15 @@ export default function ReceiverUploadPanel() {
           {viewingResult && (
             <button type="button" className={secondaryBtn} onClick={closeResult}>
               Back
+            </button>
+          )}
+          {status === "queued" && !viewingResult && confirmDiscard && (
+            <button
+              type="button"
+              className={secondaryBtn}
+              onClick={() => setConfirmDiscard(false)}
+            >
+              Back to link
             </button>
           )}
         </div>
@@ -95,8 +141,8 @@ export default function ReceiverUploadPanel() {
           </button>
         )}
         {status === "queued" && (
-          <button type="button" className={primaryBtn} onClick={startOver}>
-            Upload Another
+          <button type="button" className={primaryBtn} onClick={handleUploadAnother}>
+            {confirmDiscard ? "Discard link & continue" : "Upload Another"}
           </button>
         )}
       </div>

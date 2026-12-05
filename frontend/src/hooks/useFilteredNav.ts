@@ -10,10 +10,11 @@ import { useUser } from "../context/currentUser/use-user";
  * the sidebar link points directly to the dashboard and the `isActive` check
  * in AppSidebar matches only dashboard routes, not every path under "/".
  */
-const DASHBOARD_PATHS: Partial<Record<Exclude<Roles, 4>, string>> = {
+const DASHBOARD_PATHS: Partial<Record<Roles, string>> = {
   1: "/super-admin/dashboard",
   2: "/admin/dashboard",
   3: "/receiving-officer/dashboard",
+  4: "/division/dashboard",
 };
 
 /**
@@ -37,7 +38,7 @@ export const useFilteredNav = (): NavItem[] => {
       if (!item.roles.includes(currentRole)) return null;
 
       let path = item.path;
-      if (item.name === "Dashboard" && currentRole !== 4) {
+      if (item.name === "Dashboard") {
         path = DASHBOARD_PATHS[currentRole] ?? item.path;
       }
 

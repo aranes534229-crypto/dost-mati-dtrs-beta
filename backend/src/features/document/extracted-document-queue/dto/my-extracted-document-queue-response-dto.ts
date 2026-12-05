@@ -5,6 +5,7 @@ import { ExtractedDocumentField } from "../types/extracted-types";
 export class MyExtractedDocumentQueueResponseDto {
   id!: string;
   file_name!: string;
+  document_file_id: string;
   decision!: Decision;
   status!: ExtractedDocumentQueueStatus;
   fields!: ExtractedDocumentField[];

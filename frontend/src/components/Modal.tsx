@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { THIN_SCROLLBAR } from "../contant/ThinScrollBar";
 
@@ -28,6 +28,15 @@ interface ModalProps {
    * is just swallowed (old behavior).
    */
   onSubmit?: () => void;
+  /**
+   * Use "alertdialog" when the modal interrupts the user to demand a decision
+   * (e.g. a duplicate warning). Default "dialog".
+   */
+  role?: "dialog" | "alertdialog";
+  /** id of the element that titles the dialog (aria-labelledby). */
+  labelledBy?: string;
+  /** id of the element that describes the dialog (aria-describedby). */
+  describedBy?: string;
 }
 
 const CARD_SIZE: Record<NonNullable<ModalProps["size"]>, string> = {
@@ -41,7 +50,7 @@ const bodyWrapper = (scrollable: boolean) =>
 
 /**
  * Reusable modal shell shared by the user-management modals (Add, Edit,
- * Deactivate, ResetPassword, UserCredentials). Hoists the structure every
+ * Disable, ResetPassword, UserCredentials). Hoists the structure every
  * modal duplicated: `createPortal` to `document.body`, the click-guarded
  * backdrop, the `rounded-2xl` card, the anti-autofill honeypot `<form>`, and the
  * scrollable body wrapper (with `THIN_SCROLLBAR` baked in so callers don't
@@ -59,10 +68,30 @@ export default function Modal({
   footer,
   closeDisabled = false,
   onSubmit,
+  role = "dialog",
+  labelledBy,
+  describedBy,
 }: ModalProps) {
-  if (!isOpen) return null;
-
   const handleClose = closeDisabled ? undefined : onClose;
+
+  // BEHAVIOR CHANGE (affects every modal): ESC closes, and is blocked while
+  // `closeDisabled` is set. The prop docs promised this, but nothing implemented it.
+  // Remove this effect if some modals already handle ESC themselves.
+  useEffect(() => {
+    if (!isOpen || !handleClose) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        handleClose();
+      }
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, handleClose]);
+
+  if (!isOpen) return null;
 
   return createPortal(
     <div className="fixed inset-0 z-99999 flex items-center justify-center p-4">
@@ -70,12 +99,19 @@ export default function Modal({
         <button
           type="button"
           aria-label="Close modal"
+          // BEHAVIOR CHANGE: keeps the backdrop out of the Tab order so keyboard focus
+          // starts inside the dialog. Mouse clicks still close it.
+          tabIndex={-1}
           className="absolute inset-0 bg-black/40 backdrop-blur-sm cursor-default"
           onClick={backdropCloses ? handleClose : undefined}
         />
       )}
 
       <div
+        role={role}
+        aria-modal="true"
+        aria-labelledby={labelledBy}
+        aria-describedby={describedBy}
         className={`relative w-full ${CARD_SIZE[size]} rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-white/8 dark:bg-gray-900 flex flex-col ${
           scrollable ? "max-h-[90vh]" : ""
         }`}

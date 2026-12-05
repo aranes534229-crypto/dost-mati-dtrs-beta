@@ -1,4 +1,5 @@
 import { ReactComponent as AccessControlIcon } from "./access-control.svg?react";
+import { ReactComponent as ActiveUsers } from "./active-users.svg?react";
 import { ReactComponent as AdministrationIcon } from "./administration.svg?react";
 import { ReactComponent as AlertIcon } from "./alert.svg?react";
 import { ReactComponent as AlertHexaIcon } from "./alert-hexa.svg?react";
@@ -24,7 +25,10 @@ import { ReactComponent as ChevronLeftIcon } from "./chevron-left.svg?react";
 import { ReactComponent as ChevronUpIcon } from "./chevron-up.svg?react";
 import { ReactComponent as CloseIcon } from "./close.svg?react";
 import { ReactComponent as CloseLineIcon } from "./close-line.svg?react";
+import { ReactComponent as FullLogo } from "./company-logo/company-logo-full.svg?react";
+import { ReactComponent as LogoMark } from "./company-logo/company-logo-mark.svg?react";
 import { ReactComponent as CopyIcon } from "./copy.svg?react";
+import { ReactComponent as DeactivatedUsers } from "./deactivated-users.svg?react";
 import { ReactComponent as DocsIcon } from "./docs.svg?react";
 import { ReactComponent as Document } from "./document.svg?react";
 import { ReactComponent as DollarLineIcon } from "./dollar-line.svg?react";
@@ -40,6 +44,7 @@ import { ReactComponent as HorizontaLDots } from "./horizontal-dots.svg?react";
 import { ReactComponent as InfoIcon } from "./info.svg?react";
 import { ReactComponent as ErrorIcon } from "./info-error.svg?react";
 import { ReactComponent as ErrorHexaIcon } from "./info-hexa.svg?react";
+import { ReactComponent as Intake } from "./intake.svg?react";
 import { ReactComponent as ListIcon } from "./list.svg?react";
 import { ReactComponent as LockIcon } from "./lock.svg?react";
 import { ReactComponent as MailIcon } from "./mail-line.svg?react";
@@ -57,6 +62,9 @@ import { ReactComponent as SystemLogsIcon } from "./system-logs.svg?react";
 import { ReactComponent as TableIcon } from "./table.svg?react";
 import { ReactComponent as TaskIcon } from "./task-icon.svg?react";
 import { ReactComponent as TimeIcon } from "./time.svg?react";
+import { ReactComponent as TotalDivision } from "./total-division.svg?react";
+import { ReactComponent as TotalUsers } from "./total-users.svg?react";
+import { ReactComponent as Tracking } from "./tracking.svg?react";
 import { ReactComponent as TrashBinIcon } from "./trash.svg?react";
 import { ReactComponent as Upload } from "./upload.svg?react";
 import { ReactComponent as UserCircleIcon } from "./user-circle.svg?react";
@@ -66,6 +74,7 @@ import { ReactComponent as VideoIcon } from "./videos.svg?react";
 
 export {
   AccessControlIcon,
+  ActiveUsers,
   AdministrationIcon,
   AlertHexaIcon,
   AlertIcon,
@@ -92,6 +101,7 @@ export {
   CloseIcon,
   CloseLineIcon,
   CopyIcon,
+  DeactivatedUsers,
   DocsIcon,
   Document,
   DollarLineIcon,
@@ -103,12 +113,15 @@ export {
   EyeIcon,
   FileIcon,
   FolderIcon,
+  FullLogo,
   GridIcon,
   GroupIcon,
   HorizontaLDots,
   InfoIcon,
+  Intake,
   ListIcon,
   LockIcon,
+  LogoMark,
   MailIcon,
   MoreDotIcon,
   Notification,
@@ -124,6 +137,9 @@ export {
   TableIcon,
   TaskIcon,
   TimeIcon,
+  TotalDivision,
+  TotalUsers,
+  Tracking,
   TrashBinIcon,
   Upload,
   UserCircleIcon,

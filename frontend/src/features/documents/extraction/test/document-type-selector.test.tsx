@@ -11,9 +11,8 @@
  *
  * Rendering rules:
  *   - Renders one radio button per DIRECTION_OPTIONS entry.
- *   - The selected option's native radio input is `checked`.
- *   - Clicking a different button calls onChange with its value.
- *   - Clicking an already-selected button does not emit a change.
+ *   - The selected button has aria-checked="true".
+ *   - Clicking a button calls onChange with its value.
  *   - When disabled, all buttons have disabled attribute.
  *   - The wrapping div has role="radiogroup" and aria-label="Document type".
  *   - Active button gets secondary border + ring; inactive gets gray border.
@@ -28,18 +27,14 @@ import { DIRECTION_OPTIONS } from "../constans";
 describe("DocumentTypeSelektor", () => {
   describe("rendering", () => {
     it("renders a radio button for each direction option", () => {
-      render(
-        <DocumentTypeSelector value="incoming" onChange={() => {}} />,
-      );
+      render(<DocumentTypeSelector value="incoming" onChange={() => {}} />);
 
       const buttons = screen.getAllByRole("radio");
       expect(buttons).toHaveLength(DIRECTION_OPTIONS.length);
     });
 
     it("renders the label text for each option", () => {
-      render(
-        <DocumentTypeSelector value="incoming" onChange={() => {}} />,
-      );
+      render(<DocumentTypeSelector value="incoming" onChange={() => {}} />);
 
       for (const opt of DIRECTION_OPTIONS) {
         expect(screen.getByText(opt.label)).toBeInTheDocument();
@@ -47,9 +42,7 @@ describe("DocumentTypeSelektor", () => {
     });
 
     it("renders the description text for each option", () => {
-      render(
-        <DocumentTypeSelector value="incoming" onChange={() => {}} />,
-      );
+      render(<DocumentTypeSelector value="incoming" onChange={() => {}} />);
 
       for (const opt of DIRECTION_OPTIONS) {
         expect(screen.getByText(opt.description)).toBeInTheDocument();
@@ -57,29 +50,25 @@ describe("DocumentTypeSelektor", () => {
     });
 
     it("wraps buttons in a radiogroup with aria-label='Document type'", () => {
-      render(
-        <DocumentTypeSelector value="incoming" onChange={() => {}} />,
-      );
+      render(<DocumentTypeSelector value="incoming" onChange={() => {}} />);
 
-      expect(screen.getByRole("radiogroup", { name: "Document type" })).toBeInTheDocument();
+      expect(
+        screen.getByRole("radiogroup", { name: "Document type" }),
+      ).toBeInTheDocument();
     });
   });
 
   describe("selection state", () => {
-    it("marks the incoming radio as checked when value='incoming'", () => {
-      render(
-        <DocumentTypeSelector value="incoming" onChange={() => {}} />,
-      );
+    it("marks the incoming button as checked when value='incoming'", () => {
+      render(<DocumentTypeSelector value="incoming" onChange={() => {}} />);
 
       const radios = screen.getAllByRole("radio");
       expect(radios[0]).toBeChecked();
       expect(radios[1]).not.toBeChecked();
     });
 
-    it("marks the outgoing radio as checked when value='outgoing'", () => {
-      render(
-        <DocumentTypeSelector value="outgoing" onChange={() => {}} />,
-      );
+    it("marks the outgoing button as checked when value='outgoing'", () => {
+      render(<DocumentTypeSelector value="outgoing" onChange={() => {}} />);
 
       const radios = screen.getAllByRole("radio");
       expect(radios[0]).not.toBeChecked();
@@ -90,9 +79,7 @@ describe("DocumentTypeSelektor", () => {
   describe("interaction", () => {
     it("calls onChange with 'incoming' when the incoming button is clicked", () => {
       const onChange = vi.fn();
-      render(
-        <DocumentTypeSelector value="outgoing" onChange={onChange} />,
-      );
+      render(<DocumentTypeSelector value="outgoing" onChange={onChange} />);
 
       const radios = screen.getAllByRole("radio");
       fireEvent.click(radios[0]);
@@ -102,9 +89,7 @@ describe("DocumentTypeSelektor", () => {
 
     it("calls onChange with 'outgoing' when the outgoing button is clicked", () => {
       const onChange = vi.fn();
-      render(
-        <DocumentTypeSelector value="incoming" onChange={onChange} />,
-      );
+      render(<DocumentTypeSelector value="incoming" onChange={onChange} />);
 
       const radios = screen.getAllByRole("radio");
       fireEvent.click(radios[1]);
@@ -112,26 +97,21 @@ describe("DocumentTypeSelektor", () => {
       expect(onChange).toHaveBeenCalledWith("outgoing");
     });
 
-    it("does NOT call onChange when clicking an already-selected button (click still fires but value unchanged)", () => {
+    it("does NOT call onChange when clicking an already-selected button (native radio suppresses change event)", () => {
       const onChange = vi.fn();
-      render(
-        <DocumentTypeSelector value="incoming" onChange={onChange} />,
-      );
+      render(<DocumentTypeSelector value="incoming" onChange={onChange} />);
 
       const radios = screen.getAllByRole("radio");
       fireEvent.click(radios[0]);
 
-      // A native radio that is already checked does not emit a change event,
-      // so the value (and therefore onChange) stays untouched.
+      // Native radio inputs do not fire a change event when already checked.
       expect(onChange).not.toHaveBeenCalled();
     });
   });
 
   describe("disabled state", () => {
     it("disables all radio buttons when disabled=true", () => {
-      render(
-        <DocumentTypeSelector value="incoming" onChange={() => {}} disabled />,
-      );
+      render(<DocumentTypeSelector value="incoming" onChange={() => {}} disabled />);
 
       const radios = screen.getAllByRole("radio");
       for (const radio of radios) {
@@ -140,9 +120,7 @@ describe("DocumentTypeSelektor", () => {
     });
 
     it("does NOT disable buttons when disabled is not passed", () => {
-      render(
-        <DocumentTypeSelector value="incoming" onChange={() => {}} />,
-      );
+      render(<DocumentTypeSelector value="incoming" onChange={() => {}} />);
 
       const radios = screen.getAllByRole("radio");
       for (const radio of radios) {
@@ -152,9 +130,7 @@ describe("DocumentTypeSelektor", () => {
 
     it("does NOT call onChange when buttons are disabled", () => {
       const onChange = vi.fn();
-      render(
-        <DocumentTypeSelector value="incoming" onChange={onChange} disabled />,
-      );
+      render(<DocumentTypeSelector value="incoming" onChange={onChange} disabled />);
 
       const radios = screen.getAllByRole("radio");
       fireEvent.click(radios[1]);

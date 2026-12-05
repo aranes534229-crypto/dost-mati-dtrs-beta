@@ -1,10 +1,11 @@
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { Injectable, UnauthorizedException } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import * as argon2 from "argon2";
 import { DataSource, EntityManager } from "typeorm";
 import type { UserEntity } from "../../../features/user/entities/user.entity";
 import { UserRepository } from "../../../features/user/repository/user.repository";
+import { hashToken } from "../../../util/token";
 import type { LoginDto } from "../dto/login.dto";
 import type { RefreshTokenEntity } from "../entities/refresh-token.entity";
 import { RefreshTokenRepository } from "../repository/refresh-token.repository";
@@ -45,7 +46,7 @@ export class AuthenticationService {
       throw new UnauthorizedException("Refresh token not found");
     }
 
-    const tokenHash = this.hashRefreshToken(refreshToken);
+    const tokenHash = hashToken(refreshToken);
 
     return this.dataSource.transaction(async (manager) => {
       const storedToken = await this.refreshTokenRepository.consume(tokenHash, manager);
@@ -85,7 +86,7 @@ export class AuthenticationService {
         message: "Logged out successfully",
       };
     }
-    const tokenHash = this.hashRefreshToken(refreshToken);
+    const tokenHash = hashToken(refreshToken);
 
     await this.refreshTokenRepository.deleteByTokenHash(tokenHash);
 
@@ -104,7 +105,7 @@ export class AuthenticationService {
       throw new UnauthorizedException("Invalid credentials");
     }
 
-    if (!user.is_active) throw new UnauthorizedException("Account has been deactivated");
+    if (!user.is_active) throw new UnauthorizedException("Account has been disabled");
 
     await this.verifyPassword(user.id, password, user);
 
@@ -145,7 +146,7 @@ export class AuthenticationService {
   ): Promise<string> {
     const refreshToken = randomBytes(64).toString("hex");
 
-    const tokenHash = this.hashRefreshToken(refreshToken);
+    const tokenHash = hashToken(refreshToken);
 
     const expiresAt = new Date(
       Date.now() +
@@ -165,9 +166,5 @@ export class AuthenticationService {
     );
 
     return refreshToken;
-  }
-
-  private hashRefreshToken(refreshToken: string): string {
-    return createHash("sha256").update(refreshToken).digest("hex");
   }
 }

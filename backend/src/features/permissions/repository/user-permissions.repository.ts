@@ -4,6 +4,7 @@ import { EntityManager, Repository } from "typeorm";
 import { Role } from "../../../auth/authorization/enum/roles.enum";
 import { decodeCursor, encodeCursor } from "../../../common/pagination/cursor";
 import { PaginatedResponse } from "../../../common/pagination/paginated-response";
+import { escapeLike } from "../../../util/escapeLike";
 import { UserCursor } from "../../user/types/user-cursor";
 import { FindUserManagementPermissionsQueryDto } from "../dto/client/find-user-management-permission-dto";
 import { UserPermissionsEntity } from "../entities/user-permissions-entity";
@@ -40,7 +41,7 @@ export class UserPermissionsRepository {
     // Name filter
     if (name) {
       queryBuilder.andWhere("user.full_name ILIKE :name", {
-        name: `%${name}%`,
+        name: `%${escapeLike(name)}%`,
       });
     }
 
@@ -98,6 +99,25 @@ export class UserPermissionsRepository {
     return repo.findOne({
       where: { user_id },
     });
+  }
+
+  /**
+   * Locks the `user_permissions` row scoped by `user_id` (unique) for the
+   * duration of the transaction. When no row exists yet, the gap lock on the
+   * unique index blocks concurrent inserts of the same `user_id`, so
+   * `setUserManagementPermission` can check-then-create without a
+   * duplicate-key race.
+   */
+  async findByUserIdForUpdate(
+    user_id: string,
+    manager: EntityManager,
+  ): Promise<UserPermissionsEntity | null> {
+    return manager
+      .getRepository(UserPermissionsEntity)
+      .createQueryBuilder("userPermission")
+      .setLock("pessimistic_write")
+      .where("userPermission.user_id = :userId", { userId: user_id })
+      .getOne();
   }
 
   async delete(id: string, manager?: EntityManager): Promise<boolean> {

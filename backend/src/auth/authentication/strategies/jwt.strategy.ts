@@ -41,6 +41,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       id: user.id,
       email: user.email,
       role_id: Number(user.role_id),
+      division_id: user.division_id,
       permissions: {
         user_management_permissions:
           Number(user.role_id) === Role.Admin &&
@@ -51,7 +52,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
                 edit: user.user_permissions.managementPermissions.edit,
                 reset_password:
                   user.user_permissions.managementPermissions.reset_password,
-                deactivate: user.user_permissions.managementPermissions.deactivate,
+                disable: user.user_permissions.managementPermissions.disable,
                 reactivate: user.user_permissions.managementPermissions.reactivate,
                 delete: user.user_permissions.managementPermissions.delete,
               }

@@ -17,6 +17,7 @@ export interface FindMyExtractedDocumentQueuesParams {
 export interface MyExtractedDocumentQueue {
   id: string;
   file_name: string;
+  document_file_id: string;
   decision: Decision;
   status: ExtractedDocumentQueueStatus;
   fields: ReceiverExtractedField[];

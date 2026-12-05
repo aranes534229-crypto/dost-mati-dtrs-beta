@@ -24,11 +24,9 @@ export class DivisionRepository {
     return repo.save(division);
   }
 
-  async findOne(id: string): Promise<DivisionEntity | null> {
-    return this.repository.findOne({
-      where: {
-        id,
-      },
+  async findOne(id: string, manager?: EntityManager): Promise<DivisionEntity | null> {
+    return (manager?.getRepository(DivisionEntity) ?? this.repository).findOne({
+      where: { id },
     });
   }
 
@@ -40,40 +38,35 @@ export class DivisionRepository {
     });
   }
 
-  async searchByName(search: string): Promise<DivisionEntity[] | null> {
+  async searchByName(search: string): Promise<DivisionEntity[]> {
+    const normalizedSearch = search.trim();
+
+    if (!normalizedSearch) {
+      return [];
+    }
+
     return this.repository.find({
-      where: search.trim()
-        ? {
-            division_name: ILike(`%${escapeLike(search)}%`),
-          }
-        : undefined,
+      where: {
+        division_name: ILike(`%${escapeLike(normalizedSearch)}%`),
+      },
       order: {
         division_name: "ASC",
+        id: "ASC",
       },
       take: 20,
     });
   }
-
   async findAllWithUsers(query: FindDivisionsQueryDto): Promise<{
     divisions: DivisionEntity[];
     nextCursor: string | null;
   }> {
     const { limit = 20, cursor, search, sort = DivisionSortOrder.NameAsc } = query;
 
-    /*
-     * ------------------------------------------------------------
-     * Query 1: determine the paginated division IDs/order
-     * ------------------------------------------------------------
-     */
-
     const rankingQuery = this.repository
       .createQueryBuilder("division")
       .select("division.id", "id")
       .addSelect("division.division_name", "division_name");
 
-    /*
-     * MostUsers requires the user count.
-     */
     if (sort === DivisionSortOrder.MostUsers) {
       rankingQuery
         .leftJoin("division.users", "user")
@@ -82,23 +75,11 @@ export class DivisionRepository {
         .addGroupBy("division.division_name");
     }
 
-    /*
-     * ------------------------------------------------------------
-     * Search
-     * ------------------------------------------------------------
-     */
-
     if (search) {
       rankingQuery.andWhere("division.division_name ILIKE :search", {
-        search: `%${search}%`,
+        search: `%${escapeLike(search)}%`,
       });
     }
-
-    /*
-     * ------------------------------------------------------------
-     * Cursor
-     * ------------------------------------------------------------
-     */
 
     if (cursor) {
       const decodedCursor = decodeCursor<DivisionCursor>(cursor);
@@ -140,12 +121,6 @@ export class DivisionRepository {
       }
     }
 
-    /*
-     * ------------------------------------------------------------
-     * Sorting
-     * ------------------------------------------------------------
-     */
-
     if (sort === DivisionSortOrder.NameAsc) {
       rankingQuery
         .orderBy("division.division_name", "ASC")
@@ -153,13 +128,6 @@ export class DivisionRepository {
     } else {
       rankingQuery.orderBy("COUNT(user.id)", "DESC").addOrderBy("division.id", "ASC");
     }
-
-    /*
-     * ------------------------------------------------------------
-     * Fetch one extra record to determine whether another page
-     * exists.
-     * ------------------------------------------------------------
-     */
 
     const rankedDivisions = await rankingQuery.take(limit + 1).getRawMany<{
       id: string;
@@ -172,12 +140,6 @@ export class DivisionRepository {
     if (hasNextPage) {
       rankedDivisions.pop();
     }
-
-    /*
-     * ------------------------------------------------------------
-     * Create next cursor
-     * ------------------------------------------------------------
-     */
 
     const lastDivision = rankedDivisions.at(-1);
 
@@ -199,24 +161,12 @@ export class DivisionRepository {
       }
     }
 
-    /*
-     * ------------------------------------------------------------
-     * No divisions found
-     * ------------------------------------------------------------
-     */
-
     if (rankedDivisions.length === 0) {
       return {
         divisions: [],
         nextCursor: null,
       };
     }
-
-    /*
-     * ------------------------------------------------------------
-     * Query 2: fetch actual divisions + users
-     * ------------------------------------------------------------
-     */
 
     const divisionIds = rankedDivisions.map((division) => division.id);
 
@@ -235,15 +185,6 @@ export class DivisionRepository {
         divisionIds,
       })
       .getMany();
-
-    /*
-     * ------------------------------------------------------------
-     * Restore Query 1 ordering.
-     *
-     * PostgreSQL does not guarantee that WHERE ... IN (...)
-     * returns rows in the same order as divisionIds.
-     * ------------------------------------------------------------
-     */
 
     const divisionOrder = new Map(
       rankedDivisions.map((division, index) => [division.id, index]),

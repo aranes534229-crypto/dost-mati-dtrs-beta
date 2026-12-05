@@ -1,4 +1,3 @@
-import { createHash, randomBytes } from "node:crypto";
 import {
   BadRequestException,
   ConflictException,
@@ -8,6 +7,7 @@ import {
 import * as argon2 from "argon2";
 import { DataSource } from "typeorm";
 import { UserRepository } from "../../../features/user/repository/user.repository";
+import { generateToken, hashToken } from "../../../util/token";
 import { ResetPasswordDto } from "../dto/reset-password.dto";
 import { PasswordResetTokenEntity } from "../entities/password-reset-token.entity";
 import { PasswordResetRepository } from "../repository/password-reset-token-repository";
@@ -24,44 +24,42 @@ export class PasswordResetService {
     private readonly dataSource: DataSource,
   ) {}
 
-  private generateToken(): string {
-    return randomBytes(32).toString("base64url");
-  }
-
-  private hashToken(rawToken: string): string {
-    return createHash("sha256").update(rawToken).digest("hex");
-  }
-
   async createResetRequest(userId: string): Promise<{
     id: string;
     token: string;
     expires_at: Date;
   }> {
-    const existingToken = await this.findByUserId(userId);
+    return this.dataSource.transaction(async (manager) => {
+      const existingToken = await this.passwordResetRepository.findByUserIdForUpdate(
+        userId,
+        manager,
+      );
 
-    if (existingToken) {
-      throw new ConflictException({
-        message: "A password reset request already exists.",
-        error: "PASSWORD_RESET_ALREADY_EXISTS",
-        expires_at: existingToken.expires_at,
-      });
-    }
+      if (existingToken) {
+        throw new ConflictException({
+          message: "A password reset request already exists.",
+          error: "PASSWORD_RESET_ALREADY_EXISTS",
+          expires_at: existingToken.expires_at,
+        });
+      }
 
-    const rawToken = this.generateToken();
-    const tokenHash = this.hashToken(rawToken);
-    const expiresAt = new Date(Date.now() + this.resetTokenTtlMs);
+      const rawToken = generateToken();
+      const tokenHash = hashToken(rawToken);
+      const expiresAt = new Date(Date.now() + this.resetTokenTtlMs);
 
-    const created = await this.passwordResetRepository.createToken(
-      userId,
-      tokenHash,
-      expiresAt,
-    );
+      const created = await this.passwordResetRepository.createToken(
+        userId,
+        tokenHash,
+        expiresAt,
+        manager,
+      );
 
-    return {
-      id: created.id,
-      token: rawToken,
-      expires_at: expiresAt,
-    };
+      return {
+        id: created.id,
+        token: rawToken,
+        expires_at: expiresAt,
+      };
+    });
   }
 
   async findByUserId(userId: string): Promise<PasswordResetTokenEntity | null> {
@@ -69,7 +67,7 @@ export class PasswordResetService {
   }
 
   async findByToken(token: string): Promise<PasswordResetTokenEntity> {
-    const tokenHash = this.hashToken(token);
+    const tokenHash = hashToken(token);
 
     const resetToken = await this.passwordResetRepository.findByTokenHash(tokenHash);
 
@@ -83,7 +81,7 @@ export class PasswordResetService {
   }
 
   async resetPassword(dto: ResetPasswordDto): Promise<void> {
-    const tokenHash = this.hashToken(dto.token);
+    const tokenHash = hashToken(dto.token);
 
     await this.dataSource.transaction(async (manager) => {
       const resetToken = await this.passwordResetRepository.findByTokenHashForUpdate(

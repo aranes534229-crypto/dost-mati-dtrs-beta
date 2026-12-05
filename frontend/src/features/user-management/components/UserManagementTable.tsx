@@ -1,18 +1,17 @@
 import { Key, Pencil, Search, XCircle } from "lucide-react";
 import Input from "../../../components/form/input/InputField";
 import TableShell, { type TableShellColumn } from "../../../components/tables/TableShell";
-import Badge from "../../../components/ui/badge/Badge";
+import StatusBadge, { ROLE_BADGE } from "../../../components/ui/badge/StatusBadge";
 import KebabMenu from "../../../components/ui/kebab-menu/KebabMenu";
 import type { TableShellProp } from "../../../type/table-shell-prop";
 import { noPermission } from "../../auth/authorization/helpers/no-permission-message";
 import { ALL_ROLES } from "../constants";
-import { getRoleBadgeColor } from "../helpers";
 import { useUserManagementPermissionsHelper } from "../hooks/permission/use-user-management-permissions-helper";
 import { useUserManagementTable } from "../hooks/use-user-management-table";
 import { EMPTY_FORM } from "../types/create-user.type";
 import type { SystemUser, UserRole } from "../types/user.type";
 import AddUserModal from "./modal/AddUserModal";
-import DeactivateUserModal from "./modal/DeactivateUserModal";
+import DisableUserModal from "./modal/DisableUserModal";
 import EditUserModal from "./modal/EditUserModal";
 import ResetPasswordModal from "./modal/reset/ResetPasswordModal";
 
@@ -20,7 +19,7 @@ export default function UserManagementTable({
   maxTableHeight = "560px",
   maxMobileHeight = "520px",
 }: TableShellProp = {}) {
-  const { canAdd, canEdit, canResetPassword, canDeactivate, hasAnyRowAction } =
+  const { canAdd, canEdit, canResetPassword, canDisable, hasAnyRowAction } =
     useUserManagementPermissionsHelper();
 
   const {
@@ -47,8 +46,8 @@ export default function UserManagementTable({
     setAddModal,
     editTarget,
     setEditTarget,
-    deactivateTarget,
-    setDeactivateTarget,
+    disableTarget,
+    setDisableTarget,
     resetTarget,
     setResetTarget,
   } = useUserManagementTable();
@@ -69,12 +68,12 @@ export default function UserManagementTable({
       disabledReason: noPermission("reset passwords"),
     },
     {
-      label: "Deactivate",
+      label: "Disable",
       icon: <XCircle className="h-4 w-4" />,
-      handler: () => setDeactivateTarget(user),
+      handler: () => setDisableTarget(user),
       danger: true,
-      disabled: !canDeactivate,
-      disabledReason: noPermission("deactivate users"),
+      disabled: !canDisable,
+      disabledReason: noPermission("disable users"),
     },
   ];
 
@@ -109,9 +108,7 @@ export default function UserManagementTable({
       pill: true,
       render: (user) => (
         <>
-          <Badge size="sm" color={getRoleBadgeColor(user.role)}>
-            {user.role}
-          </Badge>
+          <StatusBadge config={ROLE_BADGE[user.role]} />
           {user.role === "Division" && user.divisionName && (
             <span className="block text-gray-400 text-theme-xs dark:text-gray-500 mt-0.5">
               {user.divisionName}
@@ -296,9 +293,7 @@ export default function UserManagementTable({
                   Role
                 </p>
                 <div className="mt-1">
-                  <Badge size="sm" color={getRoleBadgeColor(user.role)}>
-                    {user.role}
-                  </Badge>
+                  <StatusBadge config={ROLE_BADGE[user.role]} />
                 </div>
                 {user.role === "Division" && user.divisionName && (
                   <p className="text-theme-xs text-gray-400 dark:text-gray-500 mt-1">
@@ -353,11 +348,8 @@ export default function UserManagementTable({
         <ResetPasswordModal user={resetTarget} onClose={() => setResetTarget(null)} />
       )}
 
-      {deactivateTarget && canDeactivate && (
-        <DeactivateUserModal
-          user={deactivateTarget}
-          onClose={() => setDeactivateTarget(null)}
-        />
+      {disableTarget && canDisable && (
+        <DisableUserModal user={disableTarget} onClose={() => setDisableTarget(null)} />
       )}
     </>
   );

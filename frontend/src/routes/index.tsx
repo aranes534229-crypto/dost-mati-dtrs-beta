@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate } from "react-router";
+import { createBrowserRouter } from "react-router";
 import AccessControlPage from "../features/access-control/components/AccessControlPage";
 import ResetPassword from "../features/auth/authentication/components/ResetPassword";
 import SignIn from "../features/auth/authentication/components/SignIn";
@@ -8,28 +8,33 @@ import PermissionRoute from "../features/auth/authorization/PermissionRoute";
 import PublicRoute from "../features/auth/authorization/PublicRoute";
 import ProtectedRoute from "../features/auth/authorization/protectedRoute";
 import RoleRoute from "../features/auth/authorization/RoleRoutes";
-import DeactivatedUsersPage from "../features/deactivated-user-management/components/DeactivatedUsersPage";
+import AdminDashboard from "../features/dashboards/admin/components/AdminDashboard";
+import DivisionDashboard from "../features/dashboards/division/components/DivisionDashboard";
+import SuperAdminDashboard from "../features/dashboards/super-admin/components/SuperAdminDashboard";
+import DisabledUsersPage from "../features/disabled-user-management/components/DisabledUsersPage";
 import DivisionManagementPage from "../features/divisions/components/DivisionManagementPage";
-import ExtractedQueuePage from "../features/documents/extracted-queue/components/ExtractedQueuePage";
-import MyUploadedDocumentsPage from "../features/documents/extracted-queue-receiver/components/MyUploadedDocumentsPage";
+import ExtractedQueuePage from "../features/documents/extracted-queue/queue-list/ExtractedQueuePage";
+import ExtractedQueueReviewPage from "../features/documents/extracted-queue/review/ExtraxtedQueueReviewPage";
+import MyUploadedDocumentsPage from "../features/documents/extracted-queue-receiver/list-components/MyUploadedDocumentsPage";
+import MyUploadedDocumentDetailsPage from "../features/documents/extracted-queue-receiver/view-components/MyUploadedDocumentDetailsPage";
 import DirectUploadPage from "../features/documents/extraction/admins/components/DirectUploadPage";
 import ReceiverUploadPage from "../features/documents/extraction/receiver/components/ReceiverUploadPage";
+import IncomingDocumentDetailsPage from "../features/documents/incoming/detials-page/components/IncomingDocumentDetailsPage";
+import DivisionIncomingDocumentDetailsPage from "../features/documents/incoming/division-details-page/components/DivisionIncomingDocumentPage";
+import DivisionIncomingDocumentsPage from "../features/documents/incoming/division-list/component/DivisionIncomingDocumentPage";
+import IncomingDocumentsPage from "../features/documents/incoming/list/components/IncomingDocumentsPage";
+import PublicTrackingPage from "../features/documents/incoming/public-tracking/component/PublicTrackingPage";
+import OutgoingDocumentsPage from "../features/documents/outgoing/components/OutgoingDocumentPage";
 import UserManagementPage from "../features/user-management/components/UserManagementPage";
 import AppLayout from "../layout/AppLayout";
-import AdminDashboard from "../pages/Dashboard/AdminDashboard";
-import DivisionDashboard from "../pages/Dashboard/DivisionDashboard";
 import ReceiverDashboard from "../pages/Dashboard/ReceiverDashboard";
 import StaleDocumentsPage from "../pages/Dashboard/StaleDocumentsPage";
-import SuperAdminDashboard from "../pages/Dashboard/SuperAdminDashboard";
-import IncomingDocPage from "../pages/document/IncomingDocPage";
 import InvalidDocumentPage from "../pages/document/InvalidDocumentPage";
 import InvalidDocumentsPage from "../pages/document/InvalidDocumentsPage";
-import OutgoingDocPage from "../pages/document/OutgoingDocPage";
 import SystemLogsPage from "../pages/Logs/SystemLogsPage";
 import NotificationPage from "../pages/notification/NotificationPage";
 import NotFound from "../pages/OtherPage/NotFound";
 import Unauthorized from "../pages/OtherPage/Unauthorized";
-import PublicTrackingPage from "../pages/Public/PublicTrackingPage";
 import { DashboardRedirect, UploadRedirect } from "./Redirect";
 
 type RouteType = {
@@ -53,7 +58,15 @@ const ADMINISTRATION_ROUTES: RouteType[] = [
     path: "/incoming",
     element: (
       <RoleRoute allowedRoles={[1, 2]}>
-        <IncomingDocPage />
+        <IncomingDocumentsPage />
+      </RoleRoute>
+    ),
+  },
+  {
+    path: "/incoming/:id",
+    element: (
+      <RoleRoute allowedRoles={[1, 2]}>
+        <IncomingDocumentDetailsPage />
       </RoleRoute>
     ),
   },
@@ -62,7 +75,7 @@ const ADMINISTRATION_ROUTES: RouteType[] = [
     path: "/outgoing",
     element: (
       <RoleRoute allowedRoles={[1, 2]}>
-        <OutgoingDocPage />
+        <OutgoingDocumentsPage />
       </RoleRoute>
     ),
   },
@@ -82,6 +95,14 @@ const ADMINISTRATION_ROUTES: RouteType[] = [
     element: (
       <RoleRoute allowedRoles={[1, 2]}>
         <ExtractedQueuePage />
+      </RoleRoute>
+    ),
+  },
+  {
+    path: "/extracted-queues/:id",
+    element: (
+      <RoleRoute allowedRoles={[1, 2]}>
+        <ExtractedQueueReviewPage />
       </RoleRoute>
     ),
   },
@@ -137,17 +158,17 @@ const SUPER_ADMIN_ROUTES: RouteType[] = [
   },
 
   {
-    path: "/deactive",
+    path: "/disable",
     element: (
       <PermissionRoute
         hasPermission={(user) =>
           hasPermission(
             user.permissions.user_management_permissions,
-            UserManagementPermissionEnum.Deactivate,
+            UserManagementPermissionEnum.Disable,
           )
         }
       >
-        <DeactivatedUsersPage />
+        <DisabledUsersPage />
       </PermissionRoute>
     ),
   },
@@ -210,6 +231,11 @@ const RECEIVING_OFFICER_ROUTES: RouteType[] = [
     path: "/my-uploads",
     element: <MyUploadedDocumentsPage />,
   },
+
+  {
+    path: "/my-uploads/:id",
+    element: <MyUploadedDocumentDetailsPage />,
+  },
   {
     path: "/invalid-documents",
     element: <InvalidDocumentPage />,
@@ -226,8 +252,21 @@ const DIVISION_ROUTE: RouteType[] = [
     ),
   },
   {
-    path: "/division/assigned-documents",
-    element: <Navigate to="/division/dashboard" replace />,
+    path: "/division/routed-documents",
+    element: (
+      <RoleRoute allowedRoles={[4]}>
+        <DivisionIncomingDocumentsPage />,
+      </RoleRoute>
+    ),
+  },
+
+  {
+    path: "/incoming-route/:incomingDocumentId",
+    element: (
+      <RoleRoute allowedRoles={[4]}>
+        <DivisionIncomingDocumentDetailsPage />
+      </RoleRoute>
+    ),
   },
 ];
 
@@ -251,7 +290,7 @@ export const router = createBrowserRouter([
   },
 
   {
-    path: "/document/track",
+    path: "/document/track/:token",
     element: <PublicTrackingPage />,
   },
 

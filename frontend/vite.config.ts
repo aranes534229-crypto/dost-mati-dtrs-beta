@@ -15,8 +15,7 @@ export default defineConfig({
       },
     }),
   ],
-  server: {
-    port: 5173,
-    strictPort: true,
+  optimizeDeps: {
+    include: ["pdfjs-dist"],
   },
 });

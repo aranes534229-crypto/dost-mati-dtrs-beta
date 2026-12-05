@@ -4,11 +4,11 @@ import { type EntityManager, ILike, type Repository } from "typeorm";
 import { Role } from "../../../auth/authorization/enum/roles.enum";
 import { decodeCursor, encodeCursor } from "../../../common/pagination/cursor";
 import { escapeLike } from "../../../util/escapeLike";
-import { FindDeactivatedUsersQueryDto } from "../dto/queries/find-deactivated-user-query-dto";
+import { FindDisabledUsersQueryDto } from "../dto/queries/find-disabled-user-query-dto";
 import { FindUsersQueryDto } from "../dto/queries/find-user-query-dto";
 import { UserEntity } from "../entities/user.entity";
 import { UserSortOrder } from "../enums/user-sort-order-enum";
-import { DeactivatedUserCursor, UserCursor } from "../types/user-cursor";
+import { DisabledUserCursor, UserCursor } from "../types/user-cursor";
 
 @Injectable()
 export class UserRepository {
@@ -26,6 +26,24 @@ export class UserRepository {
     return repo.findOne({
       where: { email },
     });
+  }
+
+  /**
+   * Locks the `users` row scoped by `email` (unique) for the duration of the
+   * transaction. When no row exists yet, the gap lock on the unique index
+   * blocks concurrent inserts of the same `email`, so `create` can
+   * check-then-insert without a duplicate-key race.
+   */
+  async findByEmailForUpdate(
+    email: string,
+    manager: EntityManager,
+  ): Promise<UserEntity | null> {
+    return manager
+      .getRepository(UserEntity)
+      .createQueryBuilder("user")
+      .setLock("pessimistic_write")
+      .where("user.email = :email", { email })
+      .getOne();
   }
 
   async findById(id: string, manager?: EntityManager): Promise<UserEntity | null> {
@@ -50,6 +68,24 @@ export class UserRepository {
         },
       },
     });
+  }
+
+  /**
+   * Locks the `users` row for the duration of the transaction so that
+   * concurrent writes targeting the same user (e.g. setting management
+   * permissions) are serialized instead of racing on the
+   * `user_permissions.user_id` unique constraint.
+   */
+  async findByIdForUpdate(
+    id: string,
+    manager: EntityManager,
+  ): Promise<UserEntity | null> {
+    return manager
+      .getRepository(UserEntity)
+      .createQueryBuilder("user")
+      .setLock("pessimistic_write")
+      .where("user.id = :id", { id })
+      .getOne();
   }
 
   async findByIdWithRelation(id: string, manager?: EntityManager): Promise<UserEntity> {
@@ -83,7 +119,7 @@ export class UserRepository {
     // Name filter
     if (name) {
       queryBuilder.andWhere("user.full_name ILIKE :name", {
-        name: `%${name}%`,
+        name: `%${escapeLike(name)}%`,
       });
     }
 
@@ -179,8 +215,8 @@ export class UserRepository {
     });
   }
 
-  async findAllDeactivatedWithRelation(
-    query: FindDeactivatedUsersQueryDto,
+  async findAllDisabledWithRelation(
+    query: FindDisabledUsersQueryDto,
   ): Promise<{ users: UserEntity[]; nextCursor: string | null }> {
     const { limit, cursor, name, role_id, sort = UserSortOrder.Newest } = query;
 
@@ -194,12 +230,12 @@ export class UserRepository {
       .andWhere("user.is_active = :isActive", {
         isActive: false,
       })
-      .andWhere("user.deactivated_at IS NOT NULL");
+      .andWhere("user.disabled_at IS NOT NULL");
 
     // Name filter
     if (name) {
       queryBuilder.andWhere("user.full_name ILIKE :name", {
-        name: `%${name}%`,
+        name: `%${escapeLike(name)}%`,
       });
     }
 
@@ -212,33 +248,33 @@ export class UserRepository {
 
     // Cursor
     if (cursor) {
-      const decodedCursor = decodeCursor<DeactivatedUserCursor>(cursor);
+      const decodedCursor = decodeCursor<DisabledUserCursor>(cursor);
 
       if (sort === UserSortOrder.Newest) {
         queryBuilder.andWhere(
           `(
-          user.deactivated_at < :cursorDeactivatedAt
+          user.disabled_at < :cursorDisabledAt
           OR (
-            user.deactivated_at = :cursorDeactivatedAt
+            user.disabled_at = :cursorDisabledAt
             AND user.id < :cursorId
           )
         )`,
           {
-            cursorDeactivatedAt: decodedCursor.deactivatedAt,
+            cursorDisabledAt: decodedCursor.disabledAt,
             cursorId: decodedCursor.id,
           },
         );
       } else {
         queryBuilder.andWhere(
           `(
-          user.deactivated_at > :cursorDeactivatedAt
+          user.disabled_at > :cursorDisabledAt
           OR (
-            user.deactivated_at = :cursorDeactivatedAt
+            user.disabled_at = :cursorDisabledAt
             AND user.id > :cursorId
           )
         )`,
           {
-            cursorDeactivatedAt: decodedCursor.deactivatedAt,
+            cursorDisabledAt: decodedCursor.disabledAt,
             cursorId: decodedCursor.id,
           },
         );
@@ -247,9 +283,9 @@ export class UserRepository {
 
     // Sorting
     if (sort === UserSortOrder.Newest) {
-      queryBuilder.orderBy("user.deactivated_at", "DESC").addOrderBy("user.id", "DESC");
+      queryBuilder.orderBy("user.disabled_at", "DESC").addOrderBy("user.id", "DESC");
     } else {
-      queryBuilder.orderBy("user.deactivated_at", "ASC").addOrderBy("user.id", "ASC");
+      queryBuilder.orderBy("user.disabled_at", "ASC").addOrderBy("user.id", "ASC");
     }
 
     // Fetch one extra record to determine whether another page exists
@@ -264,9 +300,9 @@ export class UserRepository {
     const lastUser = users.at(-1);
 
     const nextCursor =
-      hasNextPage && lastUser?.deactivated_at
-        ? encodeCursor<DeactivatedUserCursor>({
-            deactivatedAt: lastUser.deactivated_at.toISOString(),
+      hasNextPage && lastUser?.disabled_at
+        ? encodeCursor<DisabledUserCursor>({
+            disabledAt: lastUser.disabled_at.toISOString(),
             id: lastUser.id,
           })
         : null;
@@ -276,7 +312,7 @@ export class UserRepository {
       nextCursor,
     };
   }
-  async deactivate(id: string): Promise<boolean> {
+  async disable(id: string): Promise<boolean> {
     const result = await this.repository.update(
       {
         id,
@@ -284,7 +320,7 @@ export class UserRepository {
       },
       {
         is_active: false,
-        deactivated_at: new Date(),
+        disabled_at: new Date(),
       },
     );
 
@@ -294,7 +330,7 @@ export class UserRepository {
   async reactivate(id: string): Promise<boolean> {
     const res = await this.repository.update(id, {
       is_active: true,
-      deactivated_at: null,
+      disabled_at: null,
     });
 
     return (res.affected ?? 0) > 0;
