@@ -7,9 +7,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useCallback, useState } from "react";
-import { useParams, useSearchParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useIncomingDocumentFile } from "../../shared/hooks/api/use-incoming-document-file";
 import { useRegenerateTrackingModal } from "../../shared/tracking/hooks/use-regenerate-tracking-modal";
+import { BACK_PATH } from "../constant";
 import { useIncomingDocumentDetails } from "./api/use-incoming-document-detials";
 
 export const DETAIL_TABS = [
@@ -32,6 +33,7 @@ const isTabId = (value: string | null): value is DetailTabId =>
   DETAIL_TABS.some((tab) => tab.id === value);
 
 export function useIncomingDocumentDetailsPage() {
+  const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -54,6 +56,18 @@ export function useIncomingDocumentDetailsPage() {
   const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
   const openStatusModal = useCallback(() => setIsStatusModalOpen(true), []);
   const closeStatusModal = useCallback(() => setIsStatusModalOpen(false), []);
+
+  // Archive confirmation modal. Mounted only while open, same as above.
+  const [isArchiveModalOpen, setIsArchiveModalOpen] = useState(false);
+  const openArchiveModal = useCallback(() => setIsArchiveModalOpen(true), []);
+  const closeArchiveModal = useCallback(() => setIsArchiveModalOpen(false), []);
+
+  // The document is no longer active, so leave its details page. `replace`
+  // keeps the browser Back button from returning to an archived document.
+  const onArchived = useCallback(() => {
+    setIsArchiveModalOpen(false);
+    navigate(BACK_PATH, { replace: true });
+  }, [navigate]);
 
   const detailsQuery = useIncomingDocumentDetails(id ?? "");
   const doc = detailsQuery.data;
@@ -93,6 +107,12 @@ export function useIncomingDocumentDetailsPage() {
       isOpen: isStatusModalOpen,
       open: openStatusModal,
       close: closeStatusModal,
+    },
+    archiveModal: {
+      isOpen: isArchiveModalOpen,
+      open: openArchiveModal,
+      close: closeArchiveModal,
+      onArchived,
     },
     trackingModal,
   };

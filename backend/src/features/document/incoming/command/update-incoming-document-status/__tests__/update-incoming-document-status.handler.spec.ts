@@ -2,8 +2,8 @@ import { BadRequestException, ForbiddenException, NotFoundException } from "@nes
 import { Test, type TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
 import { IncomingDocumentStatus } from "../../../entities/incoming-document-entity";
-import { IncomingDocumentsReadRepository } from "../../../repository/incoming-document-repository/incoming-document.read.repository";
-import { IncomingDocumentsWriteRepository } from "../../../repository/incoming-document-repository/incoming-document.write.repository";
+import { IncomingDocumentsReadRepository } from "../../../repository/incoming-document-repository/active/incoming-document.read.repository";
+import { IncomingDocumentsWriteRepository } from "../../../repository/incoming-document-repository/active/incoming-document.write.repository";
 import { IncomingDocumentRoutingRepository } from "../../../repository/incoming-document-routing-repository";
 import { IncomingDocumentStatusRepository } from "../../../repository/incoming-document-status-history.repository";
 import { IncomingDocumentActivityService } from "../../../services/incoming-document-activity.service";

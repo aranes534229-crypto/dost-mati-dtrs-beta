@@ -6,7 +6,7 @@ import { ExtractedDocumentQueueStatus } from "../../../extracted-document-queue/
 import { ExtractedDocumentQueueRepository } from "../../../extracted-document-queue/repository/extracted-document-queue.repository";
 import { InvalidationResponseRepository } from "../../../extracted-document-queue/repository/invalidation-response.repository";
 import { IncomingDocumentTrackingResponse } from "../../dto/incoming-document-tracking-response.dto";
-import { IncomingDocumentsReadRepository } from "../../repository/incoming-document-repository/incoming-document.read.repository";
+import { IncomingDocumentsReadRepository } from "../../repository/incoming-document-repository/active/incoming-document.read.repository";
 import { IncomingDocumentStatusRepository } from "../../repository/incoming-document-status-history.repository";
 import { GetIncomingDocumentTrackingQuery } from "./get-incoming-document-tracking.query";
 

@@ -1,7 +1,7 @@
 import { ForbiddenException, NotFoundException } from "@nestjs/common";
 import { IQueryHandler, QueryHandler } from "@nestjs/cqrs";
 import { RoutedIncomingDocumentDetailsDto } from "../../dto/get-division-incoming-document-details-dto";
-import { IncomingDocumentsReadRepository } from "../../repository/incoming-document-repository/incoming-document.read.repository";
+import { IncomingDocumentsReadRepository } from "../../repository/incoming-document-repository/active/incoming-document.read.repository";
 import { GetDivisionIncomingDocumentDetailsQuery } from "./get-division-incoming-document-details.query";
 
 @QueryHandler(GetDivisionIncomingDocumentDetailsQuery)

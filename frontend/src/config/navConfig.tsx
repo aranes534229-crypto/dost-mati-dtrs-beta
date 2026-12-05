@@ -3,6 +3,7 @@ import { UserManagementPermissionEnum } from "../features/auth/authorization/enu
 import { hasUserManagementPermission } from "../features/auth/authorization/helpers/has-user-management-permission";
 import {
   AdministrationIcon,
+  ArchiveIcon,
   AssignedDocumentsIcon,
   DocsIcon,
   Document,
@@ -85,6 +86,19 @@ const ADMIN_DOCUMENT_ROUTES: NavItem[] = [
   },
 ];
 
+// Archived: Super Admin + Admin
+const ARCHIVED_ROUTES: NavItem[] = [
+  {
+    name: "Archived",
+    icon: <ArchiveIcon />,
+    roles: [1, 2],
+    subItems: [
+      { name: "Incoming", path: "/archived/incoming", roles: [1, 2] },
+      { name: "Outgoing", path: "/archived/outgoing", roles: [1, 2] },
+    ],
+  },
+];
+
 // Receiver Officer
 const RECEIVER_ROUTES: NavItem[] = [
   {
@@ -125,6 +139,9 @@ export const NAV_ITEMS: NavItem[] = [
 
   // Admin: two document dropdowns
   ...ADMIN_DOCUMENT_ROUTES,
+
+  // Super Admin + Admin: Archived dropdown
+  ...ARCHIVED_ROUTES,
 
   // Receiver Officer: separate top-level navigation
   ...RECEIVER_ROUTES,

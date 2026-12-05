@@ -19,6 +19,7 @@ import MyUploadedDocumentsPage from "../features/documents/extracted-queue-recei
 import MyUploadedDocumentDetailsPage from "../features/documents/extracted-queue-receiver/view-components/MyUploadedDocumentDetailsPage";
 import DirectUploadPage from "../features/documents/extraction/admins/components/DirectUploadPage";
 import ReceiverUploadPage from "../features/documents/extraction/receiver/components/ReceiverUploadPage";
+import ArchivedIncomingDocumentsPage from "../features/documents/incoming/archived/components/ArchivedIncomingDocumentPage";
 import IncomingDocumentDetailsPage from "../features/documents/incoming/detials-page/components/IncomingDocumentDetailsPage";
 import DivisionIncomingDocumentDetailsPage from "../features/documents/incoming/division-details-page/components/DivisionIncomingDocumentPage";
 import DivisionIncomingDocumentsPage from "../features/documents/incoming/division-list/component/DivisionIncomingDocumentPage";
@@ -109,6 +110,25 @@ const ADMINISTRATION_ROUTES: RouteType[] = [
 
   {
     path: "/upload-invalid",
+    element: (
+      <RoleRoute allowedRoles={[1, 2]}>
+        <InvalidDocumentsPage />
+      </RoleRoute>
+    ),
+  },
+];
+
+const ARCHIVED_ROUTES: RouteType[] = [
+  {
+    path: "/archived/incoming",
+    element: (
+      <RoleRoute allowedRoles={[1, 2]}>
+        <ArchivedIncomingDocumentsPage />
+      </RoleRoute>
+    ),
+  },
+  {
+    path: "/archived/outgoing",
     element: (
       <RoleRoute allowedRoles={[1, 2]}>
         <InvalidDocumentsPage />
@@ -307,6 +327,7 @@ export const router = createBrowserRouter([
       ...ADMIN_ROUTES,
       ...RECEIVING_OFFICER_ROUTES,
       ...DIVISION_ROUTE,
+      ...ARCHIVED_ROUTES,
       {
         path: "/",
         element: <DashboardRedirect />,

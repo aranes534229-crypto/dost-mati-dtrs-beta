@@ -13,6 +13,7 @@ import KebabMenu, {
   type KebabAction,
 } from "../../../../../components/ui/kebab-menu/KebabMenu";
 import { formatDisplayName } from "../../../../../utils/formant-display-name";
+import ArchiveDocumentModal from "../../shared/archive/action/compomemts/ArchiveDocumentModal";
 import AssignDivisionModal from "../../shared/component/modal/AssignDivisionModal";
 import ChangeStatusModal from "../../shared/component/modal/ChangeStatusModal";
 import { STATUS_LABEL } from "../../shared/hooks/use-change-status-modal";
@@ -81,6 +82,10 @@ export default function IncomingDocumentDetailPanel({
     isStatusOpen,
     onCloseStatus,
     onStatusChanged,
+    onArchive,
+    isArchiveOpen,
+    onCloseArchive,
+    onArchived,
     trackingModal,
   } = useIncomingDocumentDetailPanel({ row, onClose });
 
@@ -96,9 +101,7 @@ export default function IncomingDocumentDetailPanel({
     {
       label: "Archive",
       icon: <Archive className="h-4 w-4" aria-hidden="true" />,
-      handler: () => {},
-      disabled: true,
-      disabledReason: "Coming soon",
+      handler: onArchive,
     },
   ];
 
@@ -109,7 +112,9 @@ export default function IncomingDocumentDetailPanel({
         onClose={onClose}
         // While a modal is up, block the panel's own Esc / backdrop / X so a
         // single Escape closes only the modal, not the panel underneath it.
-        closeDisabled={isAssignOpen || isStatusOpen || trackingModal.isOpen}
+        closeDisabled={
+          isAssignOpen || isStatusOpen || isArchiveOpen || trackingModal.isOpen
+        }
         eyebrow="Document details"
         title={doc.trackingNo}
         footer={
@@ -248,9 +253,7 @@ export default function IncomingDocumentDetailPanel({
           </SkeletonTheme>
         }
       />
-
       {isAssignOpen && <AssignDivisionModal doc={doc} onClose={onCloseAssign} />}
-
       {/* Mounted only while open so the form state resets on every open. */}
       {isStatusOpen && (
         <ChangeStatusModal
@@ -261,7 +264,16 @@ export default function IncomingDocumentDetailPanel({
           onClose={onCloseStatus}
         />
       )}
-
+      {/* Mounted only while open; on success it closes itself and the panel. */}
+      {isArchiveOpen && (
+        <ArchiveDocumentModal
+          incomingDocumentId={doc.id}
+          trackingNo={doc.trackingNo}
+          subject={doc.subject}
+          onClose={onCloseArchive}
+          onArchived={onArchived}
+        />
+      )}
       {/* Mounted only while open; the token is created by trackingModal.open(). */}
       {trackingModal.isOpen && (
         <RegenerateTrackingModal

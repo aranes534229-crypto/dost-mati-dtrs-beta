@@ -5,7 +5,7 @@ import { DocumentFileRepository } from "../../../../document-file/repository/doc
 import { DocumentTrackingTokenService } from "../../../../document-file/service/document-tracking-token.service";
 import { ExtractedDocumentQueueRepository } from "../../../../extracted-document-queue/repository/extracted-document-queue.repository";
 import { InvalidationResponseRepository } from "../../../../extracted-document-queue/repository/invalidation-response.repository";
-import { IncomingDocumentsReadRepository } from "../../../repository/incoming-document-repository/incoming-document.read.repository";
+import { IncomingDocumentsReadRepository } from "../../../repository/incoming-document-repository/active/incoming-document.read.repository";
 import { IncomingDocumentStatusRepository } from "../../../repository/incoming-document-status-history.repository";
 import { GetIncomingDocumentTrackingHandler } from "../get-incoming-document-tracking.handler";
 import { GetIncomingDocumentTrackingQuery } from "../get-incoming-document-tracking.query";

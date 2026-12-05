@@ -3,11 +3,13 @@ import {
   CreateDateColumn,
   Entity,
   JoinColumn,
+  ManyToOne,
   OneToMany,
   OneToOne,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from "typeorm";
+import { UserEntity } from "../../../user/entities/user.entity";
 import { DocumentFileEntity } from "../../document-file/entities/document-file.entity";
 import { IncomingDocumentAssignmentEntity } from "./incoming-document-assignment.entity";
 import { IncomingDocumentAssignmentCountEntity } from "./incoming-document-assignment-count.entity";
@@ -127,4 +129,27 @@ export class IncomingDocumentEntity {
     (counter) => counter.incoming_document,
   )
   assignment_counts!: IncomingDocumentAssignmentCountEntity;
+
+  @Column({
+    type: "timestamptz",
+    nullable: true,
+  })
+  archived_at!: Date | null;
+
+  @Column({
+    type: "uuid",
+    nullable: true,
+  })
+  archived_by_id!: string | null;
+
+  @ManyToOne(() => UserEntity, {
+    nullable: true,
+    onDelete: "SET NULL",
+    onUpdate: "CASCADE",
+  })
+  @JoinColumn({
+    name: "archived_by_id",
+    foreignKeyConstraintName: "fk_incoming_documents_archived_by",
+  })
+  archived_by!: UserEntity | null;
 }

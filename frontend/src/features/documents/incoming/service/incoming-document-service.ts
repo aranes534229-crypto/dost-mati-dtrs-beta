@@ -122,6 +122,10 @@ export const IncomingDocumentService = {
     return data;
   },
 
+  async archive(id: string): Promise<void> {
+    await apiClient.patch(`${INCOMING_DOCUMENTS_ENDPOINT}/${id}/archive`);
+  },
+
   async completeAssignment(
     assignmentId: string,
     dto: CompleteIncomingDocumentAssignmentDto,

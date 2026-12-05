@@ -1,7 +1,7 @@
 import { ForbiddenException, NotFoundException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { RoutedIncomingDocumentDetailsDto } from "../../dto/get-division-incoming-document-details-dto";
-import { IncomingDocumentsReadRepository } from "../../../repository/incoming-document-repository/incoming-document.read.repository";
+import { IncomingDocumentsReadRepository } from "../../../repository/incoming-document-repository/active/incoming-document.read.repository";
 import { GetDivisionIncomingDocumentDetailsHandler } from "../get-division-incoming-document-details.handler";
 import { GetDivisionIncomingDocumentDetailsQuery } from "../get-division-incoming-document-details.query";
 

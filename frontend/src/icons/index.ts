@@ -7,6 +7,7 @@ import { ReactComponent as AngleDownIcon } from "./angle-down.svg?react";
 import { ReactComponent as AngleLeftIcon } from "./angle-left.svg?react";
 import { ReactComponent as AngleRightIcon } from "./angle-right.svg?react";
 import { ReactComponent as AngleUpIcon } from "./angle-up.svg?react";
+import { ReactComponent as ArchiveIcon } from "./archive.svg?react";
 import { ReactComponent as ArrowDownIcon } from "./arrow-down.svg?react";
 import { ReactComponent as ArrowRightIcon } from "./arrow-right.svg?react";
 import { ReactComponent as ArrowUpIcon } from "./arrow-up.svg?react";
@@ -82,6 +83,7 @@ export {
   AngleLeftIcon,
   AngleRightIcon,
   AngleUpIcon,
+  ArchiveIcon,
   ArrowDownIcon,
   ArrowRightIcon,
   ArrowUpIcon,

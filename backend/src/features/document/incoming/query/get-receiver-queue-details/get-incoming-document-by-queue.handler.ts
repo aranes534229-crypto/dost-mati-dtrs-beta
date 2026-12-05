@@ -6,7 +6,7 @@ import {
   ReceiverIncomingDocumentDetailsDto,
   ReceiverInvalidationResponseDto,
 } from "../../dto/get-receiver-queue-details.dto";
-import { IncomingDocumentsReadRepository } from "../../repository/incoming-document-repository/incoming-document.read.repository";
+import { IncomingDocumentsReadRepository } from "../../repository/incoming-document-repository/active/incoming-document.read.repository";
 import { GetReceiverQueueDetailsQuery } from "./get-receiver-queue-details.query";
 
 @QueryHandler(GetReceiverQueueDetailsQuery)

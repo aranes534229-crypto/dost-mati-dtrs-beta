@@ -1,27 +1,27 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { EntityManager, Repository, SelectQueryBuilder } from "typeorm";
-import { decodeCursor, encodeCursor } from "../../../../../common/pagination/cursor";
-import { applyCursorCondition } from "../../../../../common/pagination/cursor-query.util";
-import { PaginatedResponse } from "../../../../../common/pagination/paginated-response";
-import { capitalizeWords } from "../../../../../util/capitalizer";
-import { escapeLike } from "../../../../../util/escapeLike";
-import { FindIncomingDocumentsQueryDto } from "../../dto/find-incoming-documents-query.dto";
-import { RoutedIncomingDocumentDetailsDto } from "../../dto/get-division-incoming-document-details-dto";
+import { decodeCursor, encodeCursor } from "../../../../../../common/pagination/cursor";
+import { applyCursorCondition } from "../../../../../../common/pagination/cursor-query.util";
+import { PaginatedResponse } from "../../../../../../common/pagination/paginated-response";
+import { capitalizeWords } from "../../../../../../util/capitalizer";
+import { escapeLike } from "../../../../../../util/escapeLike";
+import { FindIncomingDocumentsQueryDto } from "../../../dto/find-incoming-documents-query.dto";
+import { RoutedIncomingDocumentDetailsDto } from "../../../dto/get-division-incoming-document-details-dto";
 import {
   IncomingDocumentEntity,
   IncomingDocumentStatus,
-} from "../../entities/incoming-document-entity";
-import { IncomingDocumentDateField } from "../../enums/incoming-document-date-field.enum";
-import { IncomingDocumentSortOrder } from "../../enums/incoming-document-sort-order.enum";
-import { IncomingDocumentDetailsRaw } from "../../types/get-division-incoming-document-details.types";
-import { IncomingDocumentCursor } from "../../types/incoming-document-cursor";
+} from "../../../entities/incoming-document-entity";
+import { IncomingDocumentDateField } from "../../../enums/incoming-document-date-field.enum";
+import { IncomingDocumentSortOrder } from "../../../enums/incoming-document-sort-order.enum";
+import { IncomingDocumentDetailsRaw } from "../../../types/get-division-incoming-document-details.types";
+import { IncomingDocumentCursor } from "../../../types/incoming-document-cursor";
 import {
   DuplicateCheckResult,
   DuplicateQueryResult,
-} from "../../types/incoming-document-duplication.type";
+} from "../../../types/incoming-document-duplication.type";
 
-type IncomingQueryBuilder = SelectQueryBuilder<IncomingDocumentEntity>;
+export type IncomingQueryBuilder = SelectQueryBuilder<IncomingDocumentEntity>;
 
 @Injectable()
 export class IncomingDocumentsReadRepository {
@@ -120,7 +120,8 @@ export class IncomingDocumentsReadRepository {
     const queryBuilder = this.repository
       .createQueryBuilder("incoming")
       .innerJoinAndSelect("incoming.document_file", "documentFile")
-      .leftJoinAndSelect("documentFile.uploader", "uploader");
+      .leftJoinAndSelect("documentFile.uploader", "uploader")
+      .where("incoming.archived_at IS NULL");
 
     this.applySearchFilter(queryBuilder, search);
     this.applyStatusFilter(queryBuilder, status);
@@ -171,7 +172,8 @@ export class IncomingDocumentsReadRepository {
       `incoming.id IN (
         SELECT subject_match.id
         FROM incoming_documents subject_match
-        WHERE subject_match.subject ILIKE :search
+        WHERE subject_match.archived_at IS NULL
+        AND subject_match.subject ILIKE :search
 
         UNION ALL
 

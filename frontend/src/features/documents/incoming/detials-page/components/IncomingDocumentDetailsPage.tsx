@@ -2,6 +2,7 @@ import { Archive, QrCode } from "lucide-react";
 import PageMeta from "../../../../../components/common/PageMeta";
 import type { KebabAction } from "../../../../../components/ui/kebab-menu/KebabMenu";
 import ActivityTab from "../../shared/activity/components/ActivityTab";
+import ArchiveDocumentModal from "../../shared/archive/action/compomemts/ArchiveDocumentModal";
 import ChangeStatusModal from "../../shared/component/modal/ChangeStatusModal";
 import StatusHistoryTab from "../../shared/status-history/components/StatusHistoryTab";
 import RegenerateTrackingModal from "../../shared/tracking/components/RegenerateTrackingModal";
@@ -27,6 +28,7 @@ export default function IncomingDocumentDetailsPage() {
     progress,
     file,
     statusModal,
+    archiveModal,
     trackingModal,
   } = useIncomingDocumentDetailsPage();
 
@@ -39,9 +41,7 @@ export default function IncomingDocumentDetailsPage() {
     {
       label: "Archive",
       icon: <Archive className="h-4 w-4" aria-hidden="true" />,
-      handler: () => {},
-      disabled: true,
-      disabledReason: "Coming soon",
+      handler: archiveModal.open,
     },
   ];
 
@@ -90,6 +90,17 @@ export default function IncomingDocumentDetailsPage() {
                 trackingNo={trackingNo ?? doc.tracking_sequence}
                 currentStatus={doc.status}
                 onClose={statusModal.close}
+              />
+            )}
+
+            {/* Mounted only while open; on success it navigates back to the list. */}
+            {archiveModal.isOpen && (
+              <ArchiveDocumentModal
+                incomingDocumentId={doc.id}
+                trackingNo={trackingNo ?? doc.tracking_sequence}
+                subject={doc.subject}
+                onClose={archiveModal.close}
+                onArchived={archiveModal.onArchived}
               />
             )}
 

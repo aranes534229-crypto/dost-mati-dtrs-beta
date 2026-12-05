@@ -3,7 +3,7 @@ import { Readable } from "node:stream";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { FileStreamResponse } from "../../../../../common/file-stream/document-file-stream.type";
 import { S3Service } from "../../../../../../storage/s3/s3.service";
-import { IncomingDocumentsReadRepository } from "../../../repository/incoming-document-repository/incoming-document.read.repository";
+import { IncomingDocumentsReadRepository } from "../../../repository/incoming-document-repository/active/incoming-document.read.repository";
 import { GetIncomingDocumentFileStreamHandler } from "../get-incoming-document-file-stream.handler";
 import { GetIncomingDocumentFileStreamQuery } from "../get-incoming-document-file-stream.query";
 

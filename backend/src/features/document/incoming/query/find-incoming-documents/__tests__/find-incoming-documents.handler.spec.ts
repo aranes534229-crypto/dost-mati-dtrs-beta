@@ -2,7 +2,7 @@ import { Test, type TestingModule } from "@nestjs/testing";
 import { PaginatedResponse } from "../../../../../common/pagination/paginated-response";
 import { IncomingDocumentResponseDto } from "../../dto/incoming-document-response.dto";
 import { IncomingDocumentEntity } from "../../../entities/incoming-document-entity";
-import { IncomingDocumentsReadRepository } from "../../../repository/incoming-document-repository/incoming-document.read.repository";
+import { IncomingDocumentsReadRepository } from "../../../repository/incoming-document-repository/active/incoming-document.read.repository";
 import { FindIncomingDocumentsHandler } from "../find-incoming-documents.handler";
 import { FindIncomingDocumentsQuery } from "../find-incoming-documents.query";
 

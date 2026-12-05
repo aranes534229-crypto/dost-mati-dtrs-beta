@@ -1,7 +1,7 @@
 import { NotFoundException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { IncomingDocumentDetailsDto } from "../../dto/incoming-document-details.dto";
-import { IncomingDocumentsReadRepository } from "../../../repository/incoming-document-repository/incoming-document.read.repository";
+import { IncomingDocumentsReadRepository } from "../../../repository/incoming-document-repository/active/incoming-document.read.repository";
 import { GetIncomingDocumentDetailsHandler } from "../get-incoming-document-detials.handler";
 import { GetIncomingDocumentDetailsQuery } from "../get-incoming-document-details.query";
 

@@ -28,6 +28,7 @@ import type { AuthenticatedRequest } from "../../../../auth/authentication/types
 import { Roles } from "../../../../auth/authorization/decorator/roles.decorator";
 import { Role } from "../../../../auth/authorization/enum/roles.enum";
 import { ParsePdfFilePipe } from "../../../../common/pipes/parse-pdf-file-pipe";
+import { ArchiveIncomingDocumentCommand } from "../command/archive-incoming-document/archive-incoming-document.command";
 import { AssignIncomingDocumentToDivisionCommand } from "../command/assign-incoming-document-to-division/assign-incoming-document-to-division.command";
 import { CompleteIncomingDocumentAssignmentCommand } from "../command/complete-incoming-document-assignment/complete-incoming-document-assignment.command";
 import { CreateIncomingDocumentCommand } from "../command/create-incoming-document/create-incoming-document.command";
@@ -298,5 +299,14 @@ export class IncomingDocumentController {
     return this.commandBus.execute(
       new DeleteIncomingDocumentRoutingCommand(routingId, req.user.id),
     );
+  }
+
+  @Patch(":id/archive")
+  @Roles(Role.Admin, Role.SuperAdmin)
+  async archive(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<void> {
+    await this.commandBus.execute(new ArchiveIncomingDocumentCommand(id, req.user.id));
   }
 }

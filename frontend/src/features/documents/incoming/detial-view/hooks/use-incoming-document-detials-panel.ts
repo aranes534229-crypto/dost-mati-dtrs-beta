@@ -51,6 +51,17 @@ export function useIncomingDocumentDetailPanel({ row, onClose }: Options) {
   const onChangeStatus = () => setIsStatusOpen(true);
   const onCloseStatus = () => setIsStatusOpen(false);
 
+  // Archive confirmation modal. Mounted only while open, same as above.
+  const [isArchiveOpen, setIsArchiveOpen] = useState(false);
+  const onArchive = () => setIsArchiveOpen(true);
+  const onCloseArchive = () => setIsArchiveOpen(false);
+
+  // The document is gone from the active list, so close the modal and the panel.
+  const onArchived = () => {
+    setIsArchiveOpen(false);
+    onClose();
+  };
+
   // Regenerate tracking QR/link modal.
   const trackingModal = useRegenerateTrackingModal(doc?.documentFileId);
 
@@ -106,6 +117,12 @@ export function useIncomingDocumentDetailPanel({ row, onClose }: Options) {
     isStatusOpen,
     onCloseStatus,
     onStatusChanged,
+
+    // Archive
+    onArchive,
+    isArchiveOpen,
+    onCloseArchive,
+    onArchived,
 
     // Regenerate tracking
     trackingModal,

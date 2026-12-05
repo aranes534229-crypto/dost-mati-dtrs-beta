@@ -2,7 +2,7 @@ import { Test, type TestingModule } from "@nestjs/testing";
 import { ExtractedDocumentQueueStatus } from "../../../../extracted-document-queue/entities/extracted-document-queue.entity";
 import { ExtractedDocumentQueueService } from "../../../../extracted-document-queue/service/extracted-document-queue.service";
 import { InvalidationResponseRepository } from "../../../../extracted-document-queue/repository/invalidation-response.repository";
-import { IncomingDocumentsReadRepository } from "../../../repository/incoming-document-repository/incoming-document.read.repository";
+import { IncomingDocumentsReadRepository } from "../../../repository/incoming-document-repository/active/incoming-document.read.repository";
 import { GetReceiverQueueDetailsHandler } from "../get-incoming-document-by-queue.handler";
 import { GetReceiverQueueDetailsQuery } from "../get-receiver-queue-details.query";
 

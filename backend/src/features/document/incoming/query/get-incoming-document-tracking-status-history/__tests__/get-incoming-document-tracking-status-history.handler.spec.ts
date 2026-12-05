@@ -2,7 +2,7 @@ import { NotFoundException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { PaginatedResponse } from "../../../../../common/pagination/paginated-response";
 import { DocumentTrackingTokenService } from "../../../../document-file/service/document-tracking-token.service";
-import { IncomingDocumentsReadRepository } from "../../../repository/incoming-document-repository/incoming-document.read.repository";
+import { IncomingDocumentsReadRepository } from "../../../repository/incoming-document-repository/active/incoming-document.read.repository";
 import { IncomingDocumentStatusRepository } from "../../../repository/incoming-document-status-history.repository";
 import { GetIncomingDocumentTrackingStatusHistoriesHandler } from "../get-incoming-document-tracking-status-history.handler";
 import { GetIncomingDocumentTrackingStatusHistoriesQuery } from "../get-incoming-document-tracking-status-history.query";

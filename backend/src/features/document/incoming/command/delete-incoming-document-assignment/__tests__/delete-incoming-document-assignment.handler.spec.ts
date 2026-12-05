@@ -6,7 +6,7 @@ import { DivisionService } from "../../../../../user/service/division.service";
 import { IncomingDocumentAssignmentEntity, OfficeType } from "../../../entities/incoming-document-assignment.entity";
 import { AssignmentStatus } from "../../../enums/assignment-status.enum";
 import { IncomingDocumentAssignmentsWriteRepository } from "../../../repository/incoming-document-assignment-repository/incoming-document-assignment.write.repository";
-import { IncomingDocumentsWriteRepository } from "../../../repository/incoming-document-repository/incoming-document.write.repository";
+import { IncomingDocumentsWriteRepository } from "../../../repository/incoming-document-repository/active/incoming-document.write.repository";
 import { IncomingDocumentRoutingRepository } from "../../../repository/incoming-document-routing-repository";
 import { AssignmentCounterService } from "../../../services/assignment-counter.service";
 import { IncomingDocumentActivityService } from "../../../services/incoming-document-activity.service";

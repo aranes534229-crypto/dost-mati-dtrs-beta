@@ -21,6 +21,8 @@ const primaryButton =
 // TableShell applies this as a fixed height (not a max-height), so the table
 // keeps the same size regardless of how many rows load.
 
+const TABLE_HEIGHT = "560px";
+
 /* -------------------------------------------------------------------------- */
 /*  Summary stat                                                              */
 /* -------------------------------------------------------------------------- */

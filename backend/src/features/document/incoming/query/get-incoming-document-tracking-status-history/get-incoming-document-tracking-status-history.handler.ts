@@ -5,7 +5,7 @@ import { DocumentTrackingTokenService } from "../../../document-file/service/doc
 import { IncomingDocumentStatusHistoryResponseDto } from "../../dto/find-incoming-document-status-response.dto";
 import { IncomingDocumentTrackingStatusHistoryDto } from "../../dto/incoming-document-tracking-status-history.dto";
 import { IncomingDocumentStatusHistoryEntity } from "../../entities/incoming-document-status-history-entity";
-import { IncomingDocumentsReadRepository } from "../../repository/incoming-document-repository/incoming-document.read.repository";
+import { IncomingDocumentsReadRepository } from "../../repository/incoming-document-repository/active/incoming-document.read.repository";
 import { IncomingDocumentStatusRepository } from "../../repository/incoming-document-status-history.repository";
 import { GetIncomingDocumentTrackingStatusHistoriesQuery } from "./get-incoming-document-tracking-status-history.query";
 

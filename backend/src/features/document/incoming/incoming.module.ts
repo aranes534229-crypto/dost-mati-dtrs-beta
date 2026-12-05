@@ -4,6 +4,7 @@ import { StorageModule } from "../../../storage/storage.module";
 import { UserModule } from "../../user/user.module";
 import { DocumentFileModule } from "../document-file/document-file.module";
 import { ExtractedDocumentQueueModule } from "../extracted-document-queue/extracted-document-queue.module";
+import { ArchiveIncomingDocumentHandler } from "./command/archive-incoming-document/arhive-incoming-docuiment.handler";
 import { AssignIncomingDocumentToDivisionHandler } from "./command/assign-incoming-document-to-division/assign-incoming-document-to-division.handler";
 import { CompleteIncomingDocumentAssignmentHandler } from "./command/complete-incoming-document-assignment/complete-incoming-document-assignment.handler";
 import { CreateIncomingDocumentHandler } from "./command/create-incoming-document/create-incoming-document.handler";
@@ -13,6 +14,7 @@ import { DeleteIncomingDocumentAssignmentHandler } from "./command/delete-incomi
 import { DeleteIncomingDocumentRoutingHandler } from "./command/delete-incoming-document-routing/delete-incoming-document-routing.handler";
 import { StartIncomingDocumentAssignmentHandler } from "./command/start-incoming-document-assignment/start-incoming-document-assignment.handler";
 import { UpdateIncomingDocumentStatusHandler } from "./command/update-incoming-document-status/update-incoming-document-status.handler";
+import { ArchivedIncomingConntoler } from "./controller/archived-incoming-controller";
 import { IncomingDocumentController } from "./controller/incoming-document.controller";
 import { IncomingDocumentActivityController } from "./controller/incoming-document-activities.controller";
 import { IncomingDocumentRoutingController } from "./controller/incomint-document-routing.controller";
@@ -23,6 +25,7 @@ import { IncomingDocumentEntity } from "./entities/incoming-document-entity";
 import { IncomingDocumentRoutingEntity } from "./entities/incoming-document-routing.entity";
 import { IncomingDocumentRoutingAssignmentCounterEntity } from "./entities/incoming-document-routing-assignment-counter.entity";
 import { IncomingDocumentStatusHistoryEntity } from "./entities/incoming-document-status-history-entity";
+import { FindArchivedIncomingDocumentsHandler } from "./query/find-archived-incoming-documents/find-archived-incoming-documents.handler";
 import { FindDivisionIncomingDocumentsHandler } from "./query/find-division-incoming-documents/find-division-incoming-documents.handler";
 import { FindIncomingDocumentActivitiesHandler } from "./query/find-incoming-document-activities/find-incoming-documtn-activities.handler";
 import { FindIncomingDocumentStatusHistoriesHandler } from "./query/find-incoming-document-status-histories/find-incoming-document-status-histories.handler";
@@ -42,8 +45,9 @@ import { IncomingDocumentActivityRepository } from "./repository/incoming-docume
 import { IncomingDocumentAssignmentCountRepository } from "./repository/incoming-document-assignment-counts.repository";
 import { IncomingDocumentAssignmentsReadRepository } from "./repository/incoming-document-assignment-repository/incoming-document-assignment.read.repository";
 import { IncomingDocumentAssignmentsWriteRepository } from "./repository/incoming-document-assignment-repository/incoming-document-assignment.write.repository";
-import { IncomingDocumentsReadRepository } from "./repository/incoming-document-repository/incoming-document.read.repository";
-import { IncomingDocumentsWriteRepository } from "./repository/incoming-document-repository/incoming-document.write.repository";
+import { IncomingDocumentsReadRepository } from "./repository/incoming-document-repository/active/incoming-document.read.repository";
+import { IncomingDocumentsWriteRepository } from "./repository/incoming-document-repository/active/incoming-document.write.repository";
+import { InactiveIncomingDocumentsReadRepository } from "./repository/incoming-document-repository/inactive/inactive-incoming-document.read.repository";
 import { IncomingDocumentRoutingAssignmentCounterRepository } from "./repository/incoming-document-routing-assignment-counter.repository";
 import { IncomingDocumentRoutingRepository } from "./repository/incoming-document-routing-repository";
 import { IncomingDocumentStatusRepository } from "./repository/incoming-document-status-history.repository";
@@ -71,6 +75,7 @@ import { IncomingDocumentActivityService } from "./services/incoming-document-ac
   controllers: [
     IncomingDocumentController,
     IncomingDocumentRoutingController,
+    ArchivedIncomingConntoler,
     IncomingDocumentActivityController,
   ],
   providers: [
@@ -84,6 +89,7 @@ import { IncomingDocumentActivityService } from "./services/incoming-document-ac
     IncomingDocumentRoutingAssignmentCounterRepository,
     IncomingDocumentStatusRepository,
     IncomingDocumentActivityRepository,
+    InactiveIncomingDocumentsReadRepository,
 
     // Service
     AssignmentCounterService,
@@ -116,6 +122,8 @@ import { IncomingDocumentActivityService } from "./services/incoming-document-ac
     FindIncomingDocumentActivitiesHandler,
     GetIncomingDocumentTrackingHandler,
     GetIncomingDocumentTrackingStatusHistoriesHandler,
+    ArchiveIncomingDocumentHandler,
+    FindArchivedIncomingDocumentsHandler,
   ],
 })
 export class IncomingDocumentModule {}
