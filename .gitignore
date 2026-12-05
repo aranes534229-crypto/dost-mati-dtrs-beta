@@ -7,3 +7,6 @@ frontend/REJECTION_FLOW_PROGRESS.md
 backend/.env
 backend/uploads/
 backend/.env.save
+
+# Database dumps — never commit sensitive SQL backups
+*.sql
