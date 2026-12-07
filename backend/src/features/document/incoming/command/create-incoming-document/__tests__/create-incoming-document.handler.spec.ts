@@ -7,6 +7,7 @@ import { S3Service } from "../../../../../../storage/s3/s3.service";
 import { capitalizeWords } from "../../../../../../util/capitalizer";
 import { DocumentFileService } from "../../../../document-file/service/document-file.service";
 import { DocumentTrackingTokenService } from "../../../../document-file/service/document-tracking-token.service";
+import { FileDeletionService } from "../../../../../../storage/file-deletion/file-deletion.service";
 import { generateDocumentCode } from "../../../../utils/document-code.util";
 import { IncomingDocumentsReadRepository } from "../../../repository/incoming-document-repository/active/incoming-document.read.repository";
 import { IncomingDocumentsWriteRepository } from "../../../repository/incoming-document-repository/active/incoming-document.write.repository";
@@ -36,6 +37,7 @@ describe("CreateIncomingDocumentHandler", () => {
   let assignmentCounterService: { createIncomingDocumentCount: jest.Mock };
   let trackingService: { create: jest.Mock };
   let eventBus: { publish: jest.Mock };
+  let fileDeletionService: { protectUpload: jest.Mock; confirmUpload: jest.Mock; cleanupFailedUpload: jest.Mock };
 
   beforeEach(async () => {
     dataSource = {
@@ -74,6 +76,11 @@ describe("CreateIncomingDocumentHandler", () => {
       create: jest.fn().mockResolvedValue("tracking-token-123"),
     };
     eventBus = { publish: jest.fn() };
+    fileDeletionService = {
+      protectUpload: jest.fn().mockResolvedValue("cleanup-job-123"),
+      confirmUpload: jest.fn().mockResolvedValue(undefined),
+      cleanupFailedUpload: jest.fn().mockResolvedValue(undefined),
+    };
 
     (buildDocumentKey as jest.Mock).mockReturnValue("incoming/2024/01/test-key");
     (generateDocumentCode as jest.Mock).mockReturnValue("INC-2024-0001");
@@ -89,6 +96,7 @@ describe("CreateIncomingDocumentHandler", () => {
         { provide: AssignmentCounterService, useValue: assignmentCounterService },
         { provide: DocumentTrackingTokenService, useValue: trackingService },
         { provide: EventBus, useValue: eventBus },
+        { provide: FileDeletionService, useValue: fileDeletionService },
       ],
     }).compile();
 
@@ -131,6 +139,7 @@ describe("CreateIncomingDocumentHandler", () => {
       const command = createCommand();
       const result = await handler.execute(command);
 
+      expect(fileDeletionService.protectUpload).toHaveBeenCalledWith("incoming/2024/01/test-key");
       expect(s3Service.upload).toHaveBeenCalledWith(
         "incoming/2024/01/test-key",
         expect.any(Buffer),
@@ -178,6 +187,7 @@ describe("CreateIncomingDocumentHandler", () => {
         expect.any(Object),
       );
       expect(trackingService.create).toHaveBeenCalledWith("file-123", expect.any(Object));
+      expect(fileDeletionService.confirmUpload).toHaveBeenCalledWith(expect.any(Object), "cleanup-job-123");
       expect(result).toEqual({
         id: "doc-123",
         documentFileId: "file-123",
@@ -192,7 +202,11 @@ describe("CreateIncomingDocumentHandler", () => {
       const command = createCommand();
       await expect(handler.execute(command)).rejects.toThrow("DB error");
 
-      expect(s3Service.delete).toHaveBeenCalledWith("incoming/2024/01/test-key");
+      expect(fileDeletionService.cleanupFailedUpload).toHaveBeenCalledWith(
+        "incoming/2024/01/test-key",
+        "cleanup-job-123",
+        true,
+      );
     });
 
     it("should not attempt S3 cleanup if upload never completed", async () => {
@@ -201,18 +215,24 @@ describe("CreateIncomingDocumentHandler", () => {
       const command = createCommand();
       await expect(handler.execute(command)).rejects.toThrow("S3 upload failed");
 
-      expect(s3Service.delete).not.toHaveBeenCalled();
+      expect(fileDeletionService.cleanupFailedUpload).toHaveBeenCalledWith(
+        "incoming/2024/01/test-key",
+        "cleanup-job-123",
+        false,
+      );
     });
 
-    it("should log error but not throw when S3 cleanup fails", async () => {
+    it("should rethrow the original error when cleanup fails (cleanup errors are swallowed in service)", async () => {
       incomingWriteRepository.create.mockRejectedValue(new Error("DB error"));
-      s3Service.delete.mockRejectedValue(new Error("S3 delete failed"));
+      // The cleanupFailedUpload swallows its own errors, so it doesn't throw
+      // The original DB error should be rethrown
+      fileDeletionService.cleanupFailedUpload.mockResolvedValue(undefined);
 
       const command = createCommand();
       await expect(handler.execute(command)).rejects.toThrow("DB error");
 
       // Should still attempt cleanup
-      expect(s3Service.delete).toHaveBeenCalled();
+      expect(fileDeletionService.cleanupFailedUpload).toHaveBeenCalled();
     });
 
     it("should capitalize words in subject, document_from, and recipient", async () => {

@@ -17,6 +17,11 @@ import { DocumentTrackingTokenService } from "./service/document-tracking-token.
     DocumentFileService,
     DocumentTrackingTokenService,
   ],
-  exports: [DocumentFileRepository, DocumentFileService, DocumentTrackingTokenService],
+  exports: [
+    DocumentFileRepository,
+    DocumentTrackingTokenRepository,
+    DocumentFileService,
+    DocumentTrackingTokenService,
+  ],
 })
 export class DocumentFileModule {}

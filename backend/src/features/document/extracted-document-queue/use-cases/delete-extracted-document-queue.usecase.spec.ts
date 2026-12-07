@@ -13,21 +13,22 @@
  *      b. If status === PENDING OR status === INVALIDATED:
  *         `documentFileService.delete(queue.document_file_id, manager)` and
  *         set `deleteFileRequired = true`.
- *      c. Returns { deleteFileRequired }.
- *   3. If `deleteFileRequired`: `s3Service.delete(queue.document_file.object_key)`.
- *   4. catch: console.error + rethrow.
+ *      c. `fileDeletionStore.enqueue(manager, queue.document_file.object_key)`
+ *         to schedule async S3 deletion.
+ *      d. Returns { deleteFileRequired }.
+ *   3. catch: console.error + rethrow.
  *
  * SCENARIOS:
- *   - PENDING: deletes document file in DB + S3 object.
+ *   - PENDING: deletes document file in DB + enqueues S3 deletion.
  *   - INVALIDATED: same as PENDING.
- *   - APPROVED: deletes queue row only, NO S3 delete.
+ *   - APPROVED: deletes queue row only, NO file deletion enqueued.
  *   - Repository throws → error propagated (console.error called).
  */
 
 import { NotFoundException } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { DataSource, EntityManager } from "typeorm";
-import { S3Service } from "../../../../storage/s3/s3.service";
+import { FileDeletionStore } from "../../../../storage/file-deletion/file-deletion.store";
 import { DocumentFileService } from "../../document-file/service/document-file.service";
 import { ExtractedDocumentQueueStatus } from "../entities/extracted-document-queue.entity";
 import { ExtractedDocumentQueueService } from "../service/extracted-document-queue.service";
@@ -64,8 +65,8 @@ async function buildUseCase(
     delete: jest.fn().mockResolvedValue(true),
   };
 
-  const mockS3Service: Partial<S3Service> = {
-    delete: jest.fn().mockResolvedValue(undefined),
+  const mockFileDeletionStore: Partial<FileDeletionStore> = {
+    enqueue: jest.fn().mockResolvedValue("deletion-job-123"),
   };
 
   const mockDataSource: Partial<DataSource> = {
@@ -78,7 +79,7 @@ async function buildUseCase(
       { provide: DataSource, useValue: mockDataSource },
       { provide: ExtractedDocumentQueueService, useValue: mockService },
       { provide: DocumentFileService, useValue: mockDocumentFileService },
-      { provide: S3Service, useValue: mockS3Service },
+      { provide: FileDeletionStore, useValue: mockFileDeletionStore },
     ],
   }).compile();
 
@@ -86,7 +87,7 @@ async function buildUseCase(
     useCase: moduleRef.get(DeleteExtractedDocumentQueueUseCase),
     mockService,
     mockDocumentFileService,
-    mockS3Service,
+    mockFileDeletionStore,
     mockDataSource,
     queue,
   };
@@ -94,12 +95,12 @@ async function buildUseCase(
 
 describe("DeleteExtractedDocumentQueueUseCase", () => {
   describe("success path", () => {
-    it("deletes the document file in DB and the S3 object when status is PENDING", async () => {
+    it("deletes the document file in DB and enqueues file deletion when status is PENDING", async () => {
       const {
         useCase,
         mockService,
         mockDocumentFileService,
-        mockS3Service,
+        mockFileDeletionStore,
         mockDataSource,
       } = await buildUseCase({ queue: makeQueue(ExtractedDocumentQueueStatus.PENDING) });
 
@@ -112,30 +113,36 @@ describe("DeleteExtractedDocumentQueueUseCase", () => {
         "docfile-1",
         expect.any(Object),
       );
-      expect(mockS3Service.delete).toHaveBeenCalledWith("incoming/2026/01/file.pdf");
+      expect(mockFileDeletionStore.enqueue).toHaveBeenCalledWith(
+        expect.any(Object),
+        "incoming/2026/01/file.pdf",
+      );
     });
 
-    it("also deletes the file when status is INVALIDATED", async () => {
-      const { useCase, mockDocumentFileService, mockS3Service } = await buildUseCase({
+    it("also enqueues file deletion when status is INVALIDATED", async () => {
+      const { useCase, mockDocumentFileService, mockFileDeletionStore } = await buildUseCase({
         queue: makeQueue(ExtractedDocumentQueueStatus.INVALIDATED),
       });
 
       await useCase.execute("queue-1");
 
       expect(mockDocumentFileService.delete).toHaveBeenCalledTimes(1);
-      expect(mockS3Service.delete).toHaveBeenCalledTimes(1);
+      expect(mockFileDeletionStore.enqueue).toHaveBeenCalledTimes(1);
     });
 
-    it("does NOT delete the document file or S3 object when status is APPROVED", async () => {
-      const { useCase, mockDocumentFileService, mockS3Service } = await buildUseCase({
+    it("does NOT delete the document file but still enqueues file deletion when status is APPROVED", async () => {
+      const { useCase, mockDocumentFileService, mockFileDeletionStore } = await buildUseCase({
         queue: makeQueue(ExtractedDocumentQueueStatus.APPROVED),
       });
 
       await useCase.execute("queue-1");
 
-      // Queue row still deleted, but no file/S3 cleanup.
+      // Queue row still deleted, document file NOT deleted, but file deletion IS enqueued
       expect(mockDocumentFileService.delete).not.toHaveBeenCalled();
-      expect(mockS3Service.delete).not.toHaveBeenCalled();
+      expect(mockFileDeletionStore.enqueue).toHaveBeenCalledWith(
+        expect.any(Object),
+        "incoming/2026/01/file.pdf",
+      );
     });
   });
 
@@ -151,7 +158,7 @@ describe("DeleteExtractedDocumentQueueUseCase", () => {
           { provide: DataSource, useValue: { transaction: jest.fn() } },
           { provide: ExtractedDocumentQueueService, useValue: mockService },
           { provide: DocumentFileService, useValue: { delete: jest.fn() } },
-          { provide: S3Service, useValue: { delete: jest.fn() } },
+          { provide: FileDeletionStore, useValue: { enqueue: jest.fn() } },
         ],
       }).compile();
 

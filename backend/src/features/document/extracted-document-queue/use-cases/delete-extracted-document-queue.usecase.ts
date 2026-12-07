@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { DataSource } from "typeorm";
+import { FileDeletionStore } from "../../../../storage/file-deletion/file-deletion.store";
 import { S3Service } from "../../../../storage/s3/s3.service";
 import { DocumentFileService } from "../../document-file/service/document-file.service";
 import { ExtractedDocumentQueueStatus } from "../entities/extracted-document-queue.entity";
@@ -11,7 +12,7 @@ export class DeleteExtractedDocumentQueueUseCase {
     private readonly dataSource: DataSource,
     private readonly extractedDocumentQueueService: ExtractedDocumentQueueService,
     private readonly documentFileService: DocumentFileService,
-    private readonly s3Service: S3Service,
+    private readonly fileDeletionStore: FileDeletionStore,
   ) {}
 
   async execute(queueId: string): Promise<void> {
@@ -31,11 +32,10 @@ export class DeleteExtractedDocumentQueueUseCase {
           deleteFileRequired = true;
         }
 
+        await this.fileDeletionStore.enqueue(manager, queue.document_file.object_key);
+
         return { deleteFileRequired };
       });
-
-      if (res.deleteFileRequired)
-        await this.s3Service.delete(queue.document_file.object_key);
     } catch (err) {
       console.error(err);
       throw err;

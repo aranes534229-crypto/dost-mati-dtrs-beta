@@ -1,17 +1,20 @@
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
+import { FileDeletionModule } from "../../../storage/file-deletion/file-deletion.module";
 import { StorageModule } from "../../../storage/storage.module";
 import { UserModule } from "../../user/user.module";
 import { DocumentFileModule } from "../document-file/document-file.module";
 import { ExtractedDocumentQueueModule } from "../extracted-document-queue/extracted-document-queue.module";
-import { ArchiveIncomingDocumentHandler } from "./command/archive-incoming-document/arhive-incoming-docuiment.handler";
+import { ArchiveIncomingDocumentHandler } from "./command/archive-incoming-document/arhive-incoming-document.handler";
 import { AssignIncomingDocumentToDivisionHandler } from "./command/assign-incoming-document-to-division/assign-incoming-document-to-division.handler";
 import { CompleteIncomingDocumentAssignmentHandler } from "./command/complete-incoming-document-assignment/complete-incoming-document-assignment.handler";
 import { CreateIncomingDocumentHandler } from "./command/create-incoming-document/create-incoming-document.handler";
 import { CreateIncomingDocumentAssignmentsHandler } from "./command/create-incoming-document-assigments/create-incoming-document-assigments.handler";
 import { CreateIncomingFromQueueHandler } from "./command/create-incoming-from-queue/create-incoming-from-queue.handler";
+import { DeleteIncomingDocumentHandler } from "./command/delete-incoming-document/delete-incoming-document.handler";
 import { DeleteIncomingDocumentAssignmentHandler } from "./command/delete-incoming-document-assignment/delete-incoming-document-assignment.handler";
 import { DeleteIncomingDocumentRoutingHandler } from "./command/delete-incoming-document-routing/delete-incoming-document-routing.handler";
+import { RestoreIncomingDocumentHandler } from "./command/restore-incoming-document/restore-incoming-document.handler";
 import { StartIncomingDocumentAssignmentHandler } from "./command/start-incoming-document-assignment/start-incoming-document-assignment.handler";
 import { UpdateIncomingDocumentStatusHandler } from "./command/update-incoming-document-status/update-incoming-document-status.handler";
 import { ArchivedIncomingConntoler } from "./controller/archived-incoming-controller";
@@ -71,6 +74,7 @@ import { IncomingDocumentActivityService } from "./services/incoming-document-ac
     DocumentFileModule,
     StorageModule,
     ExtractedDocumentQueueModule,
+    FileDeletionModule,
   ],
   controllers: [
     IncomingDocumentController,
@@ -124,6 +128,9 @@ import { IncomingDocumentActivityService } from "./services/incoming-document-ac
     GetIncomingDocumentTrackingStatusHistoriesHandler,
     ArchiveIncomingDocumentHandler,
     FindArchivedIncomingDocumentsHandler,
+    DeleteIncomingDocumentRoutingHandler,
+    RestoreIncomingDocumentHandler,
+    DeleteIncomingDocumentHandler,
   ],
 })
 export class IncomingDocumentModule {}

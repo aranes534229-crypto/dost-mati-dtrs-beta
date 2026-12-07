@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
+import { FileDeletionModule } from "../../../storage/file-deletion/file-deletion.module";
 import { StorageModule } from "../../../storage/storage.module";
 import { DocumentFileModule } from "../document-file/document-file.module";
 import { ExtractionModule } from "../extraction/extraction.module";
@@ -20,6 +21,7 @@ import { InvalidateExtractedDocumentQueueUseCase } from "./use-cases/invalidate-
     ExtractionModule,
     DocumentFileModule,
     StorageModule,
+    FileDeletionModule,
   ],
   controllers: [ExtractionQueueController],
   providers: [

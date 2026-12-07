@@ -148,4 +148,5 @@ export const IncomingDocumentService = {
   async deleteIncomingDocumentRouting(routingId: string): Promise<void> {
     await apiClient.delete(`/incoming-documents/routings/${routingId}`);
   },
+
 };

@@ -27,6 +27,13 @@ export class DocumentFileRepository {
     return (result.affected ?? 0) > 0;
   }
 
+  async findForUpdate(id: string): Promise<DocumentFileEntity | null> {
+    return this.repository.findOne({
+      where: { id },
+      lock: { mode: "pessimistic_write" },
+    });
+  }
+
   async findById(
     id: string,
     manager?: EntityManager,

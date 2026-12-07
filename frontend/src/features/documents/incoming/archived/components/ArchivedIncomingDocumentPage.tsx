@@ -10,7 +10,7 @@ export default function ArchivedIncomingDocumentsPage() {
         title="Incoming Archived | Document Tracking System"
         description="Browse archived incoming documents — search and sort."
       />
-      <PageBreadcrumb pageTitle="Incoming Archived | " />
+      <PageBreadcrumb pageTitle="Incoming Archived" />
       <div className="space-y-6">
         <ComponentCard>
           <ArchivedIncomingDocumentTable />

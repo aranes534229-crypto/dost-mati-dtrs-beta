@@ -1,5 +1,6 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { DataSource } from "typeorm";
+import { FileDeletionService } from "../../../../storage/file-deletion/file-deletion.service";
 import { buildDocumentKey } from "../../../../storage/s3/buildDocumentKey";
 import { S3Service } from "../../../../storage/s3/s3.service";
 import { DocumentFileService } from "../../document-file/service/document-file.service";
@@ -20,8 +21,6 @@ export type QueueCreationResponse = {
 
 @Injectable()
 export class CreateExtractedDocumentQueueUseCase {
-  private readonly logger = new Logger(CreateExtractedDocumentQueueUseCase.name);
-
   constructor(
     private readonly dataSource: DataSource,
     private readonly extractionService: ExtractionService,
@@ -29,15 +28,8 @@ export class CreateExtractedDocumentQueueUseCase {
     private readonly extractedDocumentQueueService: ExtractedDocumentQueueService,
     private readonly documentTrackingTokenService: DocumentTrackingTokenService,
     private readonly s3Service: S3Service,
+    private readonly fileDeletion: FileDeletionService,
   ) {}
-
-  private async saveDocumentFile(file: Express.Multer.File) {
-    const key = buildDocumentKey("incoming");
-
-    await this.s3Service.upload(key, file.buffer, file.mimetype);
-
-    return key;
-  }
 
   async execute(
     file: Express.Multer.File,
@@ -64,9 +56,14 @@ export class CreateExtractedDocumentQueueUseCase {
 
     const resolved = resolveExtraction(extracted.fields, chunks);
 
-    const objectKey = await this.saveDocumentFile(file);
+    const objectKey = buildDocumentKey("incoming");
+    // Safety net, committed on its own connection BEFORE the upload.
+    // If the process dies or the transaction rolls back, this job deletes the orphan.
+    const cleanupJobId = await this.fileDeletion.protectUpload(objectKey);
 
     try {
+      await this.s3Service.upload(objectKey, file.buffer, file.mimetype);
+
       return await this.dataSource.transaction(async (manager) => {
         const documentFile = await this.documentFileService.create(
           {
@@ -93,10 +90,12 @@ export class CreateExtractedDocumentQueueUseCase {
           manager,
         );
 
+        await this.fileDeletion.confirmUpload(manager, cleanupJobId);
+
         return { ...resolved, trackingToken };
       });
     } catch (error) {
-      await this.cleanupUploadedFile(objectKey, error);
+      await this.fileDeletion.cleanupFailedUpload(objectKey, cleanupJobId, error);
       throw error;
     }
   }
@@ -117,21 +116,5 @@ export class CreateExtractedDocumentQueueUseCase {
     }
 
     return deduped;
-  }
-
-  private async cleanupUploadedFile(objectKey: string, error: unknown): Promise<void> {
-    this.logger.error(
-      `Database transaction failed for ${objectKey}. Cleaning up S3 object.`,
-      error instanceof Error ? error.stack : String(error),
-    );
-
-    try {
-      await this.s3Service.delete(objectKey);
-    } catch (cleanupError) {
-      this.logger.error(
-        `Failed to clean up S3 object ${objectKey}.`,
-        cleanupError instanceof Error ? cleanupError.stack : String(cleanupError),
-      );
-    }
   }
 }

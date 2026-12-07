@@ -13,7 +13,7 @@ import KebabMenu, {
   type KebabAction,
 } from "../../../../../components/ui/kebab-menu/KebabMenu";
 import { formatDisplayName } from "../../../../../utils/formant-display-name";
-import ArchiveDocumentModal from "../../shared/archive/action/compomemts/ArchiveDocumentModal";
+import ArchiveDocumentModal from "../../shared/archive/compomemts/ArchiveDocumentModal";
 import AssignDivisionModal from "../../shared/component/modal/AssignDivisionModal";
 import ChangeStatusModal from "../../shared/component/modal/ChangeStatusModal";
 import { STATUS_LABEL } from "../../shared/hooks/use-change-status-modal";

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { IncomingDocumentService } from "../../../../../service/incoming-document-service";
+import { IncomingDocumentService } from "../../../../service/incoming-document-service";
 
 export function useArchiveIncomingDocument() {
   const queryClient = useQueryClient();
@@ -9,9 +9,14 @@ export function useArchiveIncomingDocument() {
     mutationFn: (id: string) => IncomingDocumentService.archive(id),
 
     onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: ["incoming-documents"],
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["incoming-documents"],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["archived-incoming-documents"],
+        }),
+      ]);
 
       toast.success("Incoming document archived successfully.");
     },

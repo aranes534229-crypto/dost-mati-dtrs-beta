@@ -2,7 +2,7 @@ import { Archive, QrCode } from "lucide-react";
 import PageMeta from "../../../../../components/common/PageMeta";
 import type { KebabAction } from "../../../../../components/ui/kebab-menu/KebabMenu";
 import ActivityTab from "../../shared/activity/components/ActivityTab";
-import ArchiveDocumentModal from "../../shared/archive/action/compomemts/ArchiveDocumentModal";
+import ArchiveDocumentModal from "../../shared/archive/compomemts/ArchiveDocumentModal";
 import ChangeStatusModal from "../../shared/component/modal/ChangeStatusModal";
 import StatusHistoryTab from "../../shared/status-history/components/StatusHistoryTab";
 import RegenerateTrackingModal from "../../shared/tracking/components/RegenerateTrackingModal";

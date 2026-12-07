@@ -1,8 +1,8 @@
 import { NotFoundException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
-import { ExtractedDocumentQueueStatus } from "../../../../extracted-document-queue/entities/extracted-document-queue.entity";
 import { DocumentFileRepository } from "../../../../document-file/repository/document-file.repository";
 import { DocumentTrackingTokenService } from "../../../../document-file/service/document-tracking-token.service";
+import { ExtractedDocumentQueueStatus } from "../../../../extracted-document-queue/entities/extracted-document-queue.entity";
 import { ExtractedDocumentQueueRepository } from "../../../../extracted-document-queue/repository/extracted-document-queue.repository";
 import { InvalidationResponseRepository } from "../../../../extracted-document-queue/repository/invalidation-response.repository";
 import { IncomingDocumentsReadRepository } from "../../../repository/incoming-document-repository/active/incoming-document.read.repository";
@@ -24,7 +24,9 @@ describe("GetIncomingDocumentTrackingHandler", () => {
     incommingRepository = { findByDocumentFileId: jest.fn().mockResolvedValue(null) };
     queueRepository = { findQueueByDocumentFileId: jest.fn().mockResolvedValue(null) };
     invaldationResponseRepository = { findByQueueId: jest.fn().mockResolvedValue(null) };
-    statusHistoryRepository = { findFirstStatusHistory: jest.fn().mockResolvedValue(null) };
+    statusHistoryRepository = {
+      findFirstStatusHistory: jest.fn().mockResolvedValue(null),
+    };
     trackingService = { findByRawToken: jest.fn().mockResolvedValue(null) };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -33,13 +35,18 @@ describe("GetIncomingDocumentTrackingHandler", () => {
         { provide: DocumentFileRepository, useValue: fileRepository },
         { provide: IncomingDocumentsReadRepository, useValue: incommingRepository },
         { provide: ExtractedDocumentQueueRepository, useValue: queueRepository },
-        { provide: InvalidationResponseRepository, useValue: invaldationResponseRepository },
+        {
+          provide: InvalidationResponseRepository,
+          useValue: invaldationResponseRepository,
+        },
         { provide: IncomingDocumentStatusRepository, useValue: statusHistoryRepository },
         { provide: DocumentTrackingTokenService, useValue: trackingService },
       ],
     }).compile();
 
-    handler = module.get<GetIncomingDocumentTrackingHandler>(GetIncomingDocumentTrackingHandler);
+    handler = module.get<GetIncomingDocumentTrackingHandler>(
+      GetIncomingDocumentTrackingHandler,
+    );
   });
 
   const createQuery = (overrides: Partial<{ token: string }> = {}) => {
@@ -93,7 +100,9 @@ describe("GetIncomingDocumentTrackingHandler", () => {
 
         expect(trackingService.findByRawToken).toHaveBeenCalledWith("valid-token");
         expect(fileRepository.findById).toHaveBeenCalledWith("file-123");
-        expect(queueRepository.findQueueByDocumentFileId).toHaveBeenCalledWith("file-123");
+        expect(queueRepository.findQueueByDocumentFileId).toHaveBeenCalledWith(
+          "file-123",
+        );
         expect(incommingRepository.findByDocumentFileId).toHaveBeenCalledWith("file-123");
 
         expect(result).toEqual({
@@ -119,7 +128,9 @@ describe("GetIncomingDocumentTrackingHandler", () => {
         const query = createQuery();
 
         await expect(handler.execute(query)).rejects.toThrow(NotFoundException);
-        await expect(handler.execute(query)).rejects.toThrow("Document file not found.");
+        await expect(handler.execute(query)).rejects.toThrow(
+          "This document is no longer available for tracking. Please contact the Provincial Engineering Office for assistance.",
+        );
       });
 
       it("should not check incoming document when queue is PENDING", async () => {
@@ -143,12 +154,16 @@ describe("GetIncomingDocumentTrackingHandler", () => {
         fileRepository.findById.mockResolvedValue(mockDocumentFile);
         queueRepository.findQueueByDocumentFileId.mockResolvedValue(invalidatedQueue);
         incommingRepository.findByDocumentFileId.mockResolvedValue(null);
-        invaldationResponseRepository.findByQueueId.mockResolvedValue(mockInvalidationResponse);
+        invaldationResponseRepository.findByQueueId.mockResolvedValue(
+          mockInvalidationResponse,
+        );
 
         const query = createQuery();
         const result = await handler.execute(query);
 
-        expect(invaldationResponseRepository.findByQueueId).toHaveBeenCalledWith("queue-123");
+        expect(invaldationResponseRepository.findByQueueId).toHaveBeenCalledWith(
+          "queue-123",
+        );
         expect(result).toEqual({
           status: "invalidated",
           document_file: {
@@ -190,7 +205,9 @@ describe("GetIncomingDocumentTrackingHandler", () => {
         const query = createQuery();
 
         await expect(handler.execute(query)).rejects.toThrow(NotFoundException);
-        await expect(handler.execute(query)).rejects.toThrow("Document file not found.");
+        await expect(handler.execute(query)).rejects.toThrow(
+          "This document is no longer available for tracking. Please contact the Provincial Engineering Office for assistance.",
+        );
       });
     });
 
@@ -202,12 +219,16 @@ describe("GetIncomingDocumentTrackingHandler", () => {
           status: ExtractedDocumentQueueStatus.APPROVED,
         });
         incommingRepository.findByDocumentFileId.mockResolvedValue(mockIncomingDocument);
-        statusHistoryRepository.findFirstStatusHistory.mockResolvedValue(mockFirstStatusHistory);
+        statusHistoryRepository.findFirstStatusHistory.mockResolvedValue(
+          mockFirstStatusHistory,
+        );
 
         const query = createQuery();
         const result = await handler.execute(query);
 
-        expect(statusHistoryRepository.findFirstStatusHistory).toHaveBeenCalledWith("doc-123");
+        expect(statusHistoryRepository.findFirstStatusHistory).toHaveBeenCalledWith(
+          "doc-123",
+        );
         expect(result).toEqual({
           status: "incoming",
           document_file: {
@@ -261,14 +282,16 @@ describe("GetIncomingDocumentTrackingHandler", () => {
         const query = createQuery();
 
         await expect(handler.execute(query)).rejects.toThrow(NotFoundException);
-        await expect(handler.execute(query)).rejects.toThrow("Document file not found.");
+        await expect(handler.execute(query)).rejects.toThrow(
+          "This document is no longer available for tracking. Please contact the Provincial Engineering Office for assistance.",
+        );
       });
     });
 
     describe("Error cases", () => {
       it("should throw NotFoundException when tracking token is invalid", async () => {
         trackingService.findByRawToken.mockRejectedValue(
-          new NotFoundException("This tracking link is invalid or no longer available.")
+          new NotFoundException("This tracking link is invalid or no longer available."),
         );
 
         const query = createQuery({ token: "invalid-token" });
@@ -284,7 +307,9 @@ describe("GetIncomingDocumentTrackingHandler", () => {
         const query = createQuery();
 
         await expect(handler.execute(query)).rejects.toThrow(NotFoundException);
-        await expect(handler.execute(query)).rejects.toThrow("No tracking record found for this document.");
+        await expect(handler.execute(query)).rejects.toThrow(
+          "No tracking record found for this document.",
+        );
       });
 
       it("should throw NotFoundException when document file not found even if queue is null", async () => {
@@ -295,7 +320,9 @@ describe("GetIncomingDocumentTrackingHandler", () => {
         const query = createQuery();
 
         await expect(handler.execute(query)).rejects.toThrow(NotFoundException);
-        await expect(handler.execute(query)).rejects.toThrow("Document file not found.");
+        await expect(handler.execute(query)).rejects.toThrow(
+          "This document is no longer available for tracking. Please contact the Provincial Engineering Office for assistance.",
+        );
       });
     });
 

@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { useState } from "react";
 import { toast } from "sonner";
-import { getApiErrorMessage, isNetworkError } from "../../../../../../../lib/api-error";
+import { getApiErrorMessage, isNetworkError } from "../../../../../../lib/api-error";
 import { useArchiveIncomingDocument } from "./api/use-archive-incoming-document";
 
 interface Options {

@@ -1,6 +1,6 @@
 import { AlertCircle, Archive, X } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
-import Modal from "../../../../../../../components/Modal";
+import Modal from "../../../../../../components/Modal";
 import { useArchiveDocumentModal } from "../hooks/use-archive-document-modal";
 
 interface ArchiveDocumentModalProps {

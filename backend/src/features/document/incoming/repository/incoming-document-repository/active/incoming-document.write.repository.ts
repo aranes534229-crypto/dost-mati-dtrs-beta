@@ -33,8 +33,13 @@ export class IncomingDocumentsWriteRepository {
     ]);
   }
 
-  async archive(id: string, archived_by_id: string): Promise<boolean> {
-    const result = await this.repository
+  async archive(
+    id: string,
+    archived_by_id: string,
+    manager: EntityManager,
+  ): Promise<boolean> {
+    const result = await manager
+      .getRepository(IncomingDocumentEntity)
       .createQueryBuilder()
       .update(IncomingDocumentEntity)
       .set({
@@ -44,6 +49,28 @@ export class IncomingDocumentsWriteRepository {
       .where("id = :id", { id })
       .andWhere("archived_at IS NULL")
       .execute();
+
+    return (result.affected ?? 0) > 0;
+  }
+
+  async restore(manager: EntityManager, id: string): Promise<boolean> {
+    const result = await manager
+      .getRepository(IncomingDocumentEntity)
+      .createQueryBuilder()
+      .update(IncomingDocumentEntity)
+      .set({
+        archived_at: null,
+        archived_by_id: null,
+      })
+      .where("id = :id", { id })
+      .andWhere("archived_at IS NOT NULL")
+      .execute();
+
+    return (result.affected ?? 0) > 0;
+  }
+
+  async delete(manager: EntityManager, id: string): Promise<boolean> {
+    const result = await manager.getRepository(IncomingDocumentEntity).delete({ id });
 
     return (result.affected ?? 0) > 0;
   }

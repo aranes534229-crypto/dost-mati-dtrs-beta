@@ -19,4 +19,16 @@ export const ArchivedIncomingDocumentService = {
 
     return data;
   },
+
+  async restore(id: string): Promise<void> {
+    const response = await apiClient.patch(
+      `${ARCHIVED_INCOMING_ROUTE}/${encodeURIComponent(id)}/restore`,
+    );
+
+    return response.data;
+  },
+
+  async delete(id: string): Promise<void> {
+    await apiClient.delete(`${ARCHIVED_INCOMING_ROUTE}/${id}`);
+  },
 };

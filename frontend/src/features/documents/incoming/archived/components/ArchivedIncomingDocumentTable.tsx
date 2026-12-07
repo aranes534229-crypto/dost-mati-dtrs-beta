@@ -7,6 +7,9 @@ import type { TableShellProp } from "../../../../../type/table-shell-prop";
 import { useArchivedIncomingDocumentsTable } from "../hooks/use-archived-incoming-document-table";
 import type { ArchivedIncomingDocumentRow } from "../types/archived-incoming-document-row.type";
 import ArchivedIncomingDocumentFilters from "./ArchivedIncomingDocumentFilters";
+import ArchivedIncomingDocumentDetailsModal from "./modal/ArchivedIncomingDocumentDetailsModal";
+import DeleteArchivedIncomingDocumentModal from "./modal/DeleteArchivedIncomingDocumentModal";
+import RestoreArchivedIncomingDocumentModal from "./modal/RestoreArchivedIncomingDocumentModal";
 
 export default function ArchivedIncomingDocumentTable({
   maxTableHeight = "560px",
@@ -29,13 +32,14 @@ export default function ArchivedIncomingDocumentTable({
     mobileSentinelRef,
     desktopScrollRef,
     desktopSentinelRef,
+    viewTarget,
     setViewTarget,
+    restoreTarget,
     setRestoreTarget,
+    deleteTarget,
     setDeleteTarget,
   } = useArchivedIncomingDocumentsTable();
 
-  // Targets are stored for now; the details panel and the restore/delete
-  // modals will be wired up in a later step.
   const rowActions = (row: ArchivedIncomingDocumentRow) => [
     {
       label: "View Details",
@@ -119,76 +123,99 @@ export default function ArchivedIncomingDocumentTable({
   ];
 
   return (
-    <TableShell<ArchivedIncomingDocumentRow>
-      columns={columns}
-      data={documents}
-      isLoading={isLoading}
-      isError={isError}
-      error={error}
-      entityName="archived documents"
-      emptyMessage="No archived documents match your filters."
-      hasNextPage={hasNextPage}
-      isFetchingNextPage={isFetchingNextPage}
-      mobileScrollRef={mobileScrollRef}
-      mobileSentinelRef={mobileSentinelRef}
-      desktopScrollRef={desktopScrollRef}
-      desktopSentinelRef={desktopSentinelRef}
-      maxTableHeight={maxTableHeight}
-      maxMobileHeight={maxMobileHeight}
-      getRowKey={(row) => row.id}
-      renderToolbar={() => (
-        <ArchivedIncomingDocumentFilters
-          search={search}
-          onSearchChange={setSearch}
-          sort={sort}
-          onSortChange={setSort}
-          hasFilters={hasFilters}
-          onClear={clearFilters}
+    <>
+      <TableShell<ArchivedIncomingDocumentRow>
+        columns={columns}
+        data={documents}
+        isLoading={isLoading}
+        isError={isError}
+        error={error}
+        entityName="archived documents"
+        emptyMessage="No archived documents match your filters."
+        hasNextPage={hasNextPage}
+        isFetchingNextPage={isFetchingNextPage}
+        mobileScrollRef={mobileScrollRef}
+        mobileSentinelRef={mobileSentinelRef}
+        desktopScrollRef={desktopScrollRef}
+        desktopSentinelRef={desktopSentinelRef}
+        maxTableHeight={maxTableHeight}
+        maxMobileHeight={maxMobileHeight}
+        getRowKey={(row) => row.id}
+        renderToolbar={() => (
+          <ArchivedIncomingDocumentFilters
+            search={search}
+            onSearchChange={setSearch}
+            sort={sort}
+            onSortChange={setSort}
+            hasFilters={hasFilters}
+            onClear={clearFilters}
+          />
+        )}
+        renderMobileCard={(row) => (
+          <div
+            key={row.id}
+            className="rounded-xl border border-gray-200 bg-white dark:border-white/[0.08] dark:bg-white/[0.03] p-4 space-y-3"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-theme-xs font-medium text-primary dark:text-secondary">
+                  {row.trackingNo}
+                </p>
+                <p className="mt-0.5 text-theme-sm font-semibold text-gray-800 dark:text-white/90 leading-snug wrap-break-word">
+                  {row.subject}
+                </p>
+                <p className="text-theme-xs text-gray-400 dark:text-gray-500 mt-0.5 wrap-break-word">
+                  {row.documentFrom}
+                </p>
+              </div>
+              <KebabMenu actions={rowActions(row)} />
+            </div>
+
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+              <div>
+                <p className="text-theme-xs text-gray-400 dark:text-gray-500 font-medium uppercase tracking-wide">
+                  Archived
+                </p>
+                <p className="text-theme-xs text-gray-700 dark:text-gray-300 mt-0.5">
+                  {row.archivedAt}
+                </p>
+                <p className="text-theme-xs text-gray-400 dark:text-gray-500 mt-0.5">
+                  {row.archivedByName}
+                </p>
+              </div>
+              <div>
+                <p className="text-theme-xs text-gray-400 dark:text-gray-500 font-medium uppercase tracking-wide">
+                  Date Received
+                </p>
+                <p className="text-theme-xs text-gray-700 dark:text-gray-300 mt-0.5">
+                  {row.dateReceived}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+      />
+
+      {viewTarget && (
+        <ArchivedIncomingDocumentDetailsModal
+          document={viewTarget.raw}
+          onClose={() => setViewTarget(null)}
         />
       )}
-      renderMobileCard={(row) => (
-        <div
-          key={row.id}
-          className="rounded-xl border border-gray-200 bg-white dark:border-white/[0.08] dark:bg-white/[0.03] p-4 space-y-3"
-        >
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-theme-xs font-medium text-primary dark:text-secondary">
-                {row.trackingNo}
-              </p>
-              <p className="mt-0.5 text-theme-sm font-semibold text-gray-800 dark:text-white/90 leading-snug wrap-break-word">
-                {row.subject}
-              </p>
-              <p className="text-theme-xs text-gray-400 dark:text-gray-500 mt-0.5 wrap-break-word">
-                {row.documentFrom}
-              </p>
-            </div>
-            <KebabMenu actions={rowActions(row)} />
-          </div>
 
-          <div className="grid grid-cols-2 gap-x-4 gap-y-2">
-            <div>
-              <p className="text-theme-xs text-gray-400 dark:text-gray-500 font-medium uppercase tracking-wide">
-                Archived
-              </p>
-              <p className="text-theme-xs text-gray-700 dark:text-gray-300 mt-0.5">
-                {row.archivedAt}
-              </p>
-              <p className="text-theme-xs text-gray-400 dark:text-gray-500 mt-0.5">
-                {row.archivedByName}
-              </p>
-            </div>
-            <div>
-              <p className="text-theme-xs text-gray-400 dark:text-gray-500 font-medium uppercase tracking-wide">
-                Date Received
-              </p>
-              <p className="text-theme-xs text-gray-700 dark:text-gray-300 mt-0.5">
-                {row.dateReceived}
-              </p>
-            </div>
-          </div>
-        </div>
+      {restoreTarget && (
+        <RestoreArchivedIncomingDocumentModal
+          document={restoreTarget}
+          onClose={() => setRestoreTarget(null)}
+        />
       )}
-    />
+
+      {deleteTarget && (
+        <DeleteArchivedIncomingDocumentModal
+          document={deleteTarget}
+          onClose={() => setDeleteTarget(null)}
+        />
+      )}
+    </>
   );
 }

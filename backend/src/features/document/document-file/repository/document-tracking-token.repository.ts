@@ -58,4 +58,15 @@ export class DocumentTrackingTokenRepository {
 
     await repository.update({ documentFileId }, { tokenHash });
   }
+
+  async deleteByDocumentFileId(
+    manager: EntityManager,
+    documentFileId: string,
+  ): Promise<boolean> {
+    const result = await manager
+      .getRepository(DocumentTrackingTokenEntity)
+      .delete({ documentFileId });
+
+    return (result.affected ?? 0) > 0;
+  }
 }

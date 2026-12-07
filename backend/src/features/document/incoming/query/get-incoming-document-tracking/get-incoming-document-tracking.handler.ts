@@ -40,7 +40,9 @@ export class GetIncomingDocumentTrackingHandler
 
     // Document file must exist.
     if (!documentFile) {
-      throw new NotFoundException("Document file not found.");
+      throw new NotFoundException(
+        "This document is no longer available for tracking. Please contact the Provincial Engineering Office for assistance.",
+      );
     }
 
     const documentFileMetadata = {
@@ -81,6 +83,13 @@ export class GetIncomingDocumentTrackingHandler
 
     // CASE 3: Approved receiver upload or direct admin upload.
     if (incomingDocument) {
+      // Archived incoming documents are no longer publicly trackable.
+      if (incomingDocument?.archived_at) {
+        throw new NotFoundException(
+          "This document has been archived and is no longer available for tracking. Please contact the Provincial Engineering Office for assistance.",
+        );
+      }
+
       const firstStatusHistory =
         await this.statusHistoryRepository.findFirstStatusHistory(incomingDocument.id);
 

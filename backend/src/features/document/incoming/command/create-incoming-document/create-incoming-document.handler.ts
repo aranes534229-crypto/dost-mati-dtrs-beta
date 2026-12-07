@@ -1,6 +1,7 @@
 import { ConflictException, Injectable, Logger } from "@nestjs/common";
 import { CommandHandler, EventBus, ICommandHandler } from "@nestjs/cqrs";
 import { DataSource } from "typeorm";
+import { FileDeletionService } from "../../../../../storage/file-deletion/file-deletion.service";
 import { buildDocumentKey } from "../../../../../storage/s3/buildDocumentKey";
 import { S3Service } from "../../../../../storage/s3/s3.service";
 import { capitalizeWords } from "../../../../../util/capitalizer";
@@ -17,8 +18,6 @@ import { CreateIncomingDocumentCommand } from "./create-incoming-document.comman
 export class CreateIncomingDocumentHandler
   implements ICommandHandler<CreateIncomingDocumentCommand>
 {
-  private readonly logger = new Logger(CreateIncomingDocumentHandler.name);
-
   constructor(
     private readonly incomingWriteRepository: IncomingDocumentsWriteRepository,
     private readonly incomingReadRepository: IncomingDocumentsReadRepository,
@@ -27,6 +26,7 @@ export class CreateIncomingDocumentHandler
     private readonly s3Service: S3Service,
     private readonly assignmentCounterService: AssignmentCounterService,
     private readonly trackingService: DocumentTrackingTokenService,
+    private readonly fileDeletion: FileDeletionService,
     private readonly eventBus: EventBus,
   ) {}
 
@@ -36,8 +36,12 @@ export class CreateIncomingDocumentHandler
     const objectKey = buildDocumentKey("incoming");
     let uploadCompleted = false;
 
+    // Safety net, committed on its own connection BEFORE the upload.
+    // If the process dies or the transaction rolls back, this job deletes the orphan.
+    const cleanupJobId = await this.fileDeletion.protectUpload(objectKey);
+
     try {
-      const result = await this.dataSource.transaction(async (manager) => {
+      return await this.dataSource.transaction(async (manager) => {
         await this.incomingWriteRepository.acquireLock(
           manager,
           capitalizeWords(dto.subject),
@@ -89,13 +93,17 @@ export class CreateIncomingDocumentHandler
         const code = generateDocumentCode("incoming", savedDocument.tracking_sequence);
         await this.documentFileService.updateCode(documentFile.id, code, manager);
 
-        // create new couter matrix
+        // create new counter matrix
         await this.assignmentCounterService.createIncomingDocumentCount(
           savedDocument.id,
           manager,
         );
 
         const trackingToken = await this.trackingService.create(documentFile.id, manager);
+
+        // The file is now referenced by committed rows: cancel the safety net
+        // in the same transaction, so both commit (or roll back) together.
+        await this.fileDeletion.confirmUpload(manager, cleanupJobId);
 
         return {
           id: savedDocument.id,
@@ -104,32 +112,12 @@ export class CreateIncomingDocumentHandler
           trackingToken,
         };
       });
-
-      // this.eventBus.publish(
-      //   new IncomingDocumentCreatedEvent(
-      //     result.id,
-      //     result.documentFileId,
-      //     uploaderId,
-      //     result.subject,
-      //     result.document_from,
-      //     result.recipient,
-      //   ),
-      // );
-
-      return result;
     } catch (error) {
-      if (uploadCompleted) {
-        try {
-          await this.s3Service.delete(objectKey);
-        } catch (cleanupError) {
-          this.logger.error(
-            `Failed to clean up S3 object ${objectKey}. ` +
-              "Manual or scheduled cleanup may be required.",
-            cleanupError instanceof Error ? cleanupError.stack : String(cleanupError),
-          );
-        }
-      }
-
+      await this.fileDeletion.cleanupFailedUpload(
+        objectKey,
+        cleanupJobId,
+        uploadCompleted,
+      );
       throw error;
     }
   }
