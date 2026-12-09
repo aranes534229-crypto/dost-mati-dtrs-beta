@@ -633,12 +633,11 @@ describe("IncomingDocumentDetailPanel", () => {
       expect(screen.getByTestId("kebab-action-0")).toHaveTextContent("Regenerate QR");
     });
 
-    it("renders Archive action in kebab menu (disabled)", () => {
+    it("renders Archive action in kebab menu", () => {
       render(<IncomingDocumentDetailPanel row={DOC_A} onClose={onClose} />);
 
       expect(screen.getByTestId("kebab-action-1")).toBeInTheDocument();
       expect(screen.getByTestId("kebab-action-1")).toHaveTextContent("Archive");
-      expect(screen.getByTestId("kebab-action-1")).toBeDisabled();
     });
 
     it("calls trackingModal.open when Regenerate QR clicked", () => {

@@ -18,7 +18,7 @@ import { FindArchivedIncomingDocumentsQueryDto } from "../dto/find-archied-incom
 import { FindArchivedIncomingDocumentsQuery } from "../query/find-archived-incoming-documents/find-archived-incoming-documents.query";
 
 @Controller("incoming-archived")
-export class ArchivedIncomingConntoler {
+export class ArchivedIncomingController {
   constructor(
     private readonly commandBus: CommandBus,
     private readonly queryBus: QueryBus,

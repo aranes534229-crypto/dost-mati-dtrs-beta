@@ -1,3 +1,5 @@
+import { OutgoingDocumentStatus } from "../entities/outgoing-document-entity";
+
 export class OutgoingDocumentResponseDto {
   id!: string;
   document_file_id!: string;
@@ -8,9 +10,8 @@ export class OutgoingDocumentResponseDto {
   subject!: string;
   to!: string;
   summary!: string;
-  date_prepared!: string | null;
-  date_received!: string | null;
-  received_by!: string | null;
+  status!: OutgoingDocumentStatus;
+  date_prepared!: string;
   created_at!: Date;
   uploader_id!: string | null;
   uploader_name!: string | null;

@@ -1,5 +1,5 @@
 import { ArrowLeft, Pencil } from "lucide-react";
-import { useNavigate } from "react-router";
+import { Link } from "react-router";
 import StatusBadge, {
   INCOMING_STATUS_BADGE,
 } from "../../../../../components/ui/badge/StatusBadge";
@@ -15,14 +15,12 @@ interface DetailsPageHeaderProps {
   subject: string;
   status: IncomingDocumentStatus;
   backPath?: string;
-  /** Label of the back item in the kebab menu. Keep it short: the menu is w-40. */
-  backLabel?: string;
   /**
    * When provided, the status badge becomes a button that calls this
    * (it opens the change-status modal). Omit it for a read-only badge.
    */
   onChangeStatus?: () => void;
-  /** Extra kebab menu items, listed after the back item. */
+  /** Kebab menu items. The kebab is hidden when this is empty. */
   actions?: KebabAction[];
 }
 
@@ -31,30 +29,32 @@ export default function DetailsPageHeader({
   subject,
   status,
   backPath = BACK_PATH,
-  backLabel = "Back to incoming",
   onChangeStatus,
   actions = [],
 }: DetailsPageHeaderProps) {
-  const navigate = useNavigate();
   const badge = <StatusBadge config={INCOMING_STATUS_BADGE[status]} />;
 
-  // Back navigation lives in the kebab, always as the first item.
-  const menuActions: KebabAction[] = [
-    {
-      label: backLabel,
-      icon: <ArrowLeft className="h-4 w-4" aria-hidden="true" />,
-      handler: () => navigate(backPath),
-    },
-    ...actions,
-  ];
-
   return (
-    <header className="space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-3">
-          <p className="break-all font-mono text-theme-sm font-semibold tracking-wide text-primary dark:text-secondary sm:text-theme-base">
+    <header className="shrink-0 space-y-1">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-theme-sm">
+          <Link
+            to={backPath}
+            className="inline-flex items-center gap-1 rounded text-gray-500 transition-colors hover:text-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 dark:text-gray-400 dark:hover:text-white/90"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Documents
+          </Link>
+          <span aria-hidden="true" className="text-gray-300 dark:text-gray-600">
+            /
+          </span>
+          <span className="text-gray-500 dark:text-gray-400">Incoming</span>
+          <span aria-hidden="true" className="text-gray-300 dark:text-gray-600">
+            /
+          </span>
+          <span className="break-all font-medium text-primary dark:text-secondary">
             {trackingNo}
-          </p>
+          </span>
 
           {onChangeStatus ? (
             // The status text is the control: badge + pencil icon, one button.
@@ -78,10 +78,16 @@ export default function DetailsPageHeader({
           )}
         </div>
 
-        <KebabMenu actions={menuActions} title="Document actions" className="shrink-0" />
+        {actions.length > 0 && (
+          <KebabMenu actions={actions} title="Document actions" className="shrink-0" />
+        )}
       </div>
 
-      <h1 className="text-2xl font-semibold leading-snug text-gray-800 wrap-break-word dark:text-white/90">
+      {/* Two lines max keeps the header's height predictable; the full text is in the tooltip. */}
+      <h1
+        title={subject}
+        className="line-clamp-2 text-lg font-semibold leading-snug text-gray-800 wrap-break-word dark:text-white/90"
+      >
         {subject}
       </h1>
     </header>

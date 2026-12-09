@@ -2,9 +2,9 @@ export interface CreateOutgoingDocumentDto {
   subject: string;
   to: string;
   date_prepared: string;
-  date_received: string;
   summary: string;
-  received_by: string;
+  /** Skips the duplicate check. Only sent after the user chooses "Save anyway". */
+  force?: boolean;
 }
 
 export interface CreateOutgoingDocumentResponse {

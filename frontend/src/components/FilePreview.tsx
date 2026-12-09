@@ -22,6 +22,13 @@ interface FilePreviewProps {
    * (e.g. "max-h-[70vh]"). Overrides `heightClassName`.
    */
   maxHeightClassName?: string;
+  /**
+   * Opt-in "fill" mode: the preview stretches to the height of its parent, and
+   * the file scrolls inside it. The parent must have a definite height (e.g. a
+   * fixed height, or a grid/flex cell). Overrides `heightClassName` and
+   * `maxHeightClassName`.
+   */
+  fill?: boolean;
 }
 
 type FileKind = "pdf" | "image" | "other";
@@ -47,12 +54,14 @@ export default function FilePreview({
   onRetry,
   heightClassName = "h-96 sm:h-120",
   maxHeightClassName,
+  fill = false,
 }: FilePreviewProps) {
   const [url, setUrl] = useState<string | null>(null);
 
   // Fit mode is opt-in so existing callers keep the fixed height.
-  const fit = Boolean(maxHeightClassName);
-  const wrapperSizeClass = fit ? "" : heightClassName;
+  // Fill mode wins over fit mode: the parent decides the height.
+  const fit = !fill && Boolean(maxHeightClassName);
+  const wrapperSizeClass = fit || fill ? "" : heightClassName;
   const scrollSizeClass = fit ? (maxHeightClassName as string) : "h-full";
   const stateSizeClass = fit ? "min-h-48" : "h-full";
 
@@ -126,8 +135,16 @@ export default function FilePreview({
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-gray-200 dark:border-white/8">
-      <div className="flex items-center justify-between gap-2 border-b border-gray-200 bg-gray-50 px-3 py-1.5 dark:border-white/8 dark:bg-white/3">
+    <div
+      className={`overflow-hidden rounded-xl border border-gray-200 dark:border-white/8 ${
+        fill ? "flex h-full min-h-0 flex-col" : ""
+      }`}
+    >
+      <div
+        className={`flex items-center justify-between gap-2 border-b border-gray-200 bg-gray-50 px-3 py-1.5 dark:border-white/8 dark:bg-white/3 ${
+          fill ? "shrink-0" : ""
+        }`}
+      >
         <span className="flex min-w-0 items-center gap-2 text-theme-xs text-gray-600 dark:text-gray-300">
           <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="truncate" title={name}>
@@ -160,7 +177,15 @@ export default function FilePreview({
         )}
       </div>
 
-      <div className={`bg-gray-100 dark:bg-gray-900 ${wrapperSizeClass}`}>{content}</div>
+      {/* Fill mode: the body takes the remaining height, and the content is
+          absolutely positioned inside it so its own `h-full` always resolves. */}
+      <div
+        className={`bg-gray-100 dark:bg-gray-900 ${
+          fill ? "relative min-h-0 flex-1" : wrapperSizeClass
+        }`}
+      >
+        {fill ? <div className="absolute inset-0">{content}</div> : content}
+      </div>
     </div>
   );
 }

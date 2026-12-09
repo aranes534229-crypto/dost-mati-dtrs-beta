@@ -22,9 +22,8 @@ export const AdminDocumentUploadService = {
     formData.append("subject", dto.subject);
     formData.append("to", dto.to);
     formData.append("date_prepared", dto.date_prepared);
-    formData.append("date_received", dto.date_received);
-    formData.append("received_by", dto.received_by);
     formData.append("summary", dto.summary);
+    if (dto.force) formData.append("force", "true");
 
     const { data } = await apiClient.post<CreateOutgoingDocumentResponse>(
       "/outgoing-documents",

@@ -2,12 +2,13 @@ import { ConflictException } from "@nestjs/common";
 import { EventBus } from "@nestjs/cqrs";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
+import { FileDeletionJobService } from "../../../../../../storage/file-deletion/file-deletion.service";
 import { buildDocumentKey } from "../../../../../../storage/s3/buildDocumentKey";
 import { S3Service } from "../../../../../../storage/s3/s3.service";
 import { capitalizeWords } from "../../../../../../util/capitalizer";
+import { DocumentAuditService } from "../../../../audit/service/document-audit.service";
 import { DocumentFileService } from "../../../../document-file/service/document-file.service";
 import { DocumentTrackingTokenService } from "../../../../document-file/service/document-tracking-token.service";
-import { FileDeletionService } from "../../../../../../storage/file-deletion/file-deletion.service";
 import { generateDocumentCode } from "../../../../utils/document-code.util";
 import { IncomingDocumentsReadRepository } from "../../../repository/incoming-document-repository/active/incoming-document.read.repository";
 import { IncomingDocumentsWriteRepository } from "../../../repository/incoming-document-repository/active/incoming-document.write.repository";
@@ -37,7 +38,15 @@ describe("CreateIncomingDocumentHandler", () => {
   let assignmentCounterService: { createIncomingDocumentCount: jest.Mock };
   let trackingService: { create: jest.Mock };
   let eventBus: { publish: jest.Mock };
-  let fileDeletionService: { protectUpload: jest.Mock; confirmUpload: jest.Mock; cleanupFailedUpload: jest.Mock };
+  let fileDeletionService: {
+    protectUpload: jest.Mock;
+    confirmUpload: jest.Mock;
+    cleanupFailedUpload: jest.Mock;
+  };
+  let documentAuditService: {
+    recordCreated: jest.Mock;
+    recordCreatedFromQueue: jest.Mock;
+  };
 
   beforeEach(async () => {
     dataSource = {
@@ -81,6 +90,10 @@ describe("CreateIncomingDocumentHandler", () => {
       confirmUpload: jest.fn().mockResolvedValue(undefined),
       cleanupFailedUpload: jest.fn().mockResolvedValue(undefined),
     };
+    documentAuditService = {
+      recordCreated: jest.fn().mockResolvedValue(undefined),
+      recordCreatedFromQueue: jest.fn().mockResolvedValue(undefined),
+    };
 
     (buildDocumentKey as jest.Mock).mockReturnValue("incoming/2024/01/test-key");
     (generateDocumentCode as jest.Mock).mockReturnValue("INC-2024-0001");
@@ -95,8 +108,9 @@ describe("CreateIncomingDocumentHandler", () => {
         { provide: S3Service, useValue: s3Service },
         { provide: AssignmentCounterService, useValue: assignmentCounterService },
         { provide: DocumentTrackingTokenService, useValue: trackingService },
+        { provide: DocumentAuditService, useValue: documentAuditService },
         { provide: EventBus, useValue: eventBus },
-        { provide: FileDeletionService, useValue: fileDeletionService },
+        { provide: FileDeletionJobService, useValue: fileDeletionService },
       ],
     }).compile();
 
@@ -139,7 +153,9 @@ describe("CreateIncomingDocumentHandler", () => {
       const command = createCommand();
       const result = await handler.execute(command);
 
-      expect(fileDeletionService.protectUpload).toHaveBeenCalledWith("incoming/2024/01/test-key");
+      expect(fileDeletionService.protectUpload).toHaveBeenCalledWith(
+        "incoming/2024/01/test-key",
+      );
       expect(s3Service.upload).toHaveBeenCalledWith(
         "incoming/2024/01/test-key",
         expect.any(Buffer),
@@ -187,7 +203,10 @@ describe("CreateIncomingDocumentHandler", () => {
         expect.any(Object),
       );
       expect(trackingService.create).toHaveBeenCalledWith("file-123", expect.any(Object));
-      expect(fileDeletionService.confirmUpload).toHaveBeenCalledWith(expect.any(Object), "cleanup-job-123");
+      expect(fileDeletionService.confirmUpload).toHaveBeenCalledWith(
+        expect.any(Object),
+        "cleanup-job-123",
+      );
       expect(result).toEqual({
         id: "doc-123",
         documentFileId: "file-123",

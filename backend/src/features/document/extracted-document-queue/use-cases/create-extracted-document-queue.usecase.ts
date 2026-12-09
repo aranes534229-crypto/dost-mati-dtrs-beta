@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { DataSource } from "typeorm";
-import { FileDeletionService } from "../../../../storage/file-deletion/file-deletion.service";
+import { FileDeletionJobService } from "../../../../storage/file-deletion/file-deletion.service";
 import { buildDocumentKey } from "../../../../storage/s3/buildDocumentKey";
 import { S3Service } from "../../../../storage/s3/s3.service";
 import { DocumentFileService } from "../../document-file/service/document-file.service";
@@ -28,7 +28,7 @@ export class CreateExtractedDocumentQueueUseCase {
     private readonly extractedDocumentQueueService: ExtractedDocumentQueueService,
     private readonly documentTrackingTokenService: DocumentTrackingTokenService,
     private readonly s3Service: S3Service,
-    private readonly fileDeletion: FileDeletionService,
+    private readonly fileDeletion: FileDeletionJobService,
   ) {}
 
   async execute(

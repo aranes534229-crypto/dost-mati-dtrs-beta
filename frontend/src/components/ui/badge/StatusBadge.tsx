@@ -2,6 +2,8 @@ import Badge, { type BadgeColor } from "./Badge";
 
 export type { BadgeColor };
 
+import type { OutgoingDocumentStatus } from "../../../features/documents/outgoing/list/types/outgoing-document.type";
+
 /**
  * Generic status-to-badge config. Each module builds a `Record<Status, StatusBadgeConfig>`
  * using the maps exported below, so every status badge in the app shares one
@@ -39,8 +41,8 @@ export default function StatusBadge({ config, size = "sm" }: StatusBadgeProps) {
 
 import type { ExtractedDocumentQueueStatus } from "../../../features/documents/extracted-queue-receiver/types/extracted-queue-receiver-types";
 import type { Decision } from "../../../features/documents/extraction/types/extraction-types";
+import type { AssignmentStatus } from "../../../features/documents/incoming/types/assignment-types";
 import type { IncomingDocumentStatus } from "../../../features/documents/incoming/types/incoming-document.type";
-import type { Status as AssignmentStatus } from "../../../features/documents/incoming/types/routed-division-assignments.type";
 import type {
   AccountStatus,
   UserRole,
@@ -102,4 +104,10 @@ export const UPLOAD_STATUS_BADGE: Record<
   received: { color: "success", label: "Received" },
   archived: { color: "dark", label: "Archived" },
   rejected: { color: "error", label: "Rejected" },
+};
+
+export const OUTGOING_STATUS_BADGE: Record<OutgoingDocumentStatus, StatusBadgeConfig> = {
+  for_release: { color: "warning", label: "For Release" },
+  released: { color: "info", label: "Released" },
+  completed: { color: "success", label: "Completed" },
 };

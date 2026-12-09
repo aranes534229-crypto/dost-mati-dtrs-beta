@@ -10,6 +10,7 @@ import {
   Min,
 } from "class-validator";
 import { IsValidCursor } from "../../../../common/validators/is-valid-curoser.decorator";
+import { OutgoingDocumentStatus } from "../entities/outgoing-document-entity";
 import { OutgoingDocumentDateField } from "../enums/outgoing-document-date-field.enum";
 import { OutgoingDocumentSortOrder } from "../enums/outgoing-document-sort-order.enum";
 
@@ -37,6 +38,10 @@ export class FindOutgoingDocumentsQueryDto {
   @IsOptional()
   @IsDateString({ strict: true })
   endDate?: string;
+
+  @IsOptional()
+  @IsEnum(OutgoingDocumentStatus)
+  status?: OutgoingDocumentStatus;
 
   @IsOptional()
   @IsEnum(OutgoingDocumentSortOrder)

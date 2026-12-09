@@ -40,6 +40,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     return {
       id: user.id,
       email: user.email,
+      full_name: user.full_name,
+      position: user.position,
       role_id: Number(user.role_id),
       division_id: user.division_id,
       permissions: {

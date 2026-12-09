@@ -15,6 +15,7 @@ import { IdempotencyPersistenceModule } from "./common/idempotency/idempotency.m
 import { IdempotencyCleanupService } from "./common/idempotency/idempotency-cleanup.service";
 import { TypeOrmIdempotencyStore } from "./common/idempotency/stores/typeorm-idempotency.store";
 import { getDatabaseConfig } from "./config/database.config";
+import { DocumentAuditModule } from "./features/document/audit/document-audit.module";
 import { ExtractedDocumentQueueModule } from "./features/document/extracted-document-queue/extracted-document-queue.module";
 import { ExtractionModule } from "./features/document/extraction/extraction.module";
 import { IncomingDocumentModule } from "./features/document/incoming/incoming.module";
@@ -68,6 +69,8 @@ import { UserModule } from "./features/user/user.module";
     ExtractedDocumentQueueModule,
     IncomingDocumentModule,
     OutgoingDocumentModule,
+
+    DocumentAuditModule,
   ],
   controllers: [AppController],
   providers: [AppService, TypeOrmIdempotencyStore, IdempotencyCleanupService],

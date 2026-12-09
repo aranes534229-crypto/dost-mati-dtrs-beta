@@ -55,8 +55,6 @@ export class DeleteIncomingDocumentHandler
         throw new NotFoundException("Document file not found.");
       }
 
-      await this.fileDeletionStore.enqueue(manager, documentFile.object_key);
-
       await this.documentTrackingTokenRepository.deleteByDocumentFileId(
         manager,
         documentFileId,
@@ -79,6 +77,8 @@ export class DeleteIncomingDocumentHandler
       if (!documentFileDeleted) {
         throw new InternalServerErrorException("Failed to delete document file.");
       }
+
+      await this.fileDeletionStore.enqueue(manager, documentFile.object_key);
     });
   }
 }

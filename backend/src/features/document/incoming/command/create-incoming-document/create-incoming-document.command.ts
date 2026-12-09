@@ -5,5 +5,6 @@ export class CreateIncomingDocumentCommand {
     public readonly dto: CreateIncomingDocumentDto,
     public readonly file: Express.Multer.File,
     public readonly uploaderId: string,
+    
   ) {}
 }

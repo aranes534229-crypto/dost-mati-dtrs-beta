@@ -16,6 +16,36 @@ vi.mock("../../../hooks/use-archived-incoming-document-details.modal", () => ({
   useArchivedIncomingDocumentDetailsModal: mockUseDetailsModal,
 }));
 
+// Mock the components used by the modal
+vi.mock("../../../../../../components/ui/badge/StatusBadge", () => ({
+  default: function StatusBadgeStub({ config }: { config: { label: string } }) {
+    return <span data-testid="status-badge">{config.label}</span>;
+  },
+}));
+
+vi.mock("../../../../../../components/common/UserAvatar", () => ({
+  default: function UserAvatarStub({ name }: { name: string | null }) {
+    return <span data-testid="user-avatar">{name ?? "Unknown"}</span>;
+  },
+}));
+
+vi.mock("../../../../../../icons", () => ({
+  CopyIcon: function CopyIconStub() {
+    return <svg data-testid="copy-icon" />;
+  },
+}));
+
+vi.mock("../../../shared/component/UserTag", () => ({
+  default: function UserTagStub({ person, showPosition }: { person: { full_name: string; position?: string | null } | null; showPosition?: boolean }) {
+    return (
+      <span data-testid="user-tag">
+        {person?.full_name ?? "User not available"}
+        {showPosition && person?.position && ` · ${person.position}`}
+      </span>
+    );
+  },
+}));
+
 // ─── Fixtures ────────────────────────────────────────────────────────────
 const RAW_DOC: ArchivedIncomingDocumentResponse = {
   id: "doc-1",
@@ -26,7 +56,7 @@ const RAW_DOC: ArchivedIncomingDocumentResponse = {
   date_received: "2024-01-10",
   file_name: "test.pdf",
   summary: "Test summary content",
-  status: "COMPLETE",
+  status: "complete",
   created_at: "2024-01-15T10:00:00Z",
   updated_at: "2024-01-15T10:00:00Z",
   archived_at: "2024-01-15T14:00:00Z",
@@ -49,7 +79,7 @@ function wireModal(overrides: Partial<{
   copiedKey: string | null;
 }> = {}) {
   mockUseDetailsModal.mockReturnValue({
-    statusConfig: overrides.statusConfig ?? { label: "Complete", variant: "success" },
+    statusConfig: overrides.statusConfig ?? { color: "success", label: "Complete" },
     dateReceived: overrides.dateReceived ?? "Jan 10, 2024",
     createdAt: overrides.createdAt ?? "Jan 15, 2024, 10:00 AM",
     updatedAt: overrides.updatedAt ?? "Jan 15, 2024, 10:00 AM",
@@ -177,7 +207,7 @@ describe("ArchivedIncomingDocumentDetailsModal (UI)", () => {
     wireModal({ statusConfig: null });
     render(<ArchivedIncomingDocumentDetailsModal document={RAW_DOC} onClose={onClose} />);
 
-    expect(screen.getByText("COMPLETE")).toBeInTheDocument(); // Falls back to raw status
+    expect(screen.getByText("complete")).toBeInTheDocument(); // Falls back to raw status
   });
 
   it("shows user not available when archivedBy/uploader is null", () => {

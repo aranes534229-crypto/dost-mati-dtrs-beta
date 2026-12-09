@@ -13,8 +13,8 @@ import { FileDeletionStore } from "./file-deletion.store";
  *   ...catch: await files.cleanupFailedUpload(key, jobId);
  */
 @Injectable()
-export class FileDeletionService {
-  private readonly logger = new Logger(FileDeletionService.name);
+export class FileDeletionJobService {
+  private readonly logger = new Logger(FileDeletionJobService.name);
 
   /** Must comfortably exceed the longest possible upload + transaction. */
   static readonly ORPHAN_GRACE_MS = 15 * 60_000;
@@ -33,7 +33,7 @@ export class FileDeletionService {
     return this.store.enqueue(
       this.dataSource.manager,
       objectKey,
-      FileDeletionService.ORPHAN_GRACE_MS,
+      FileDeletionJobService.ORPHAN_GRACE_MS,
     );
   }
 

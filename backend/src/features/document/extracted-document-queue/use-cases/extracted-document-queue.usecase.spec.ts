@@ -46,8 +46,8 @@ jest.mock("uuid", () => ({
   v4: jest.fn(() => `uuid-${Math.random().toString(36).slice(2)}`),
 }));
 
+import { FileDeletionJobService } from "../../../../storage/file-deletion/file-deletion.service";
 import { S3Service } from "../../../../storage/s3/s3.service";
-import { FileDeletionService } from "../../../../storage/file-deletion/file-deletion.service";
 import { DocumentFileService } from "../../document-file/service/document-file.service";
 import { DocumentTrackingTokenService } from "../../document-file/service/document-tracking-token.service";
 import { ExtractionService } from "../../extraction/extraction.service";
@@ -156,7 +156,7 @@ async function buildUseCase(
     create: jest.fn().mockResolvedValue("tracking-token-123"),
   };
 
-  const mockFileDeletionService: Partial<FileDeletionService> = {
+  const mockFileDeletionService: Partial<FileDeletionJobService> = {
     protectUpload: jest.fn().mockResolvedValue("cleanup-job-123"),
     confirmUpload: jest.fn().mockResolvedValue(undefined),
     cleanupFailedUpload: jest.fn().mockResolvedValue(undefined),
@@ -192,7 +192,7 @@ async function buildUseCase(
       },
       { provide: DocumentTrackingTokenService, useValue: mockTrackingTokenService },
       { provide: S3Service, useValue: mockS3Service },
-      { provide: FileDeletionService, useValue: mockFileDeletionService },
+      { provide: FileDeletionJobService, useValue: mockFileDeletionService },
     ],
   }).compile();
 
@@ -670,80 +670,80 @@ describe("ExtractedDocumentQueueUseCase", () => {
 
   /*
    * ── File deletion cleanup on transaction failure ────────────────────────────────
- *
- * When any step inside the transaction throws:
- *   1. The catch block calls `fileDeletionService.cleanupFailedUpload(objectKey, jobId, uploadAttempted)`.
- *   2. The original error is rethrown.
- *   3. If `cleanupFailedUpload` itself throws, it is logged but swallowed —
- *      the ORIGINAL error still propagates.
- */
-describe("receiveDocument — file deletion cleanup on transaction failure", () => {
-  it("calls cleanupFailedUpload when the transaction throws, then rethrows the original error", async () => {
-    const { useCase, mockFileDeletionService, mockS3Service } = await buildUseCase({
-      transactionShouldFail: true,
+   *
+   * When any step inside the transaction throws:
+   *   1. The catch block calls `fileDeletionService.cleanupFailedUpload(objectKey, jobId, uploadAttempted)`.
+   *   2. The original error is rethrown.
+   *   3. If `cleanupFailedUpload` itself throws, it is logged but swallowed —
+   *      the ORIGINAL error still propagates.
+   */
+  describe("receiveDocument — file deletion cleanup on transaction failure", () => {
+    it("calls cleanupFailedUpload when the transaction throws, then rethrows the original error", async () => {
+      const { useCase, mockFileDeletionService, mockS3Service } = await buildUseCase({
+        transactionShouldFail: true,
+      });
+
+      await expect(
+        useCase.execute(makeMulterFile(), makeDto(), "user-123"),
+      ).rejects.toThrow("Transaction failed");
+
+      // S3 upload still happened (before the transaction).
+      expect(mockS3Service.upload).toHaveBeenCalledTimes(1);
+
+      // cleanupFailedUpload was called for cleanup with the same key that was uploaded.
+      // Note: The actual code passes the error as the third parameter (truthy = uploadAttempted=true)
+      expect(mockFileDeletionService.cleanupFailedUpload).toHaveBeenCalledTimes(1);
+      expect(mockFileDeletionService.cleanupFailedUpload).toHaveBeenCalledWith(
+        mockS3Service.upload!.mock.calls[0][0],
+        "cleanup-job-123",
+        expect.any(Error), // The actual error is passed as third param
+      );
     });
 
-    await expect(
-      useCase.execute(makeMulterFile(), makeDto(), "user-123"),
-    ).rejects.toThrow("Transaction failed");
+    it("calls cleanupFailedUpload with uploadAttempted=false when upload fails", async () => {
+      const { useCase, mockFileDeletionService, mockS3Service } = await buildUseCase({
+        transactionShouldFail: true,
+      });
 
-    // S3 upload still happened (before the transaction).
-    expect(mockS3Service.upload).toHaveBeenCalledTimes(1);
+      mockS3Service.upload.mockRejectedValue(new Error("Upload failed"));
 
-    // cleanupFailedUpload was called for cleanup with the same key that was uploaded.
-    // Note: The actual code passes the error as the third parameter (truthy = uploadAttempted=true)
-    expect(mockFileDeletionService.cleanupFailedUpload).toHaveBeenCalledTimes(1);
-    expect(mockFileDeletionService.cleanupFailedUpload).toHaveBeenCalledWith(
-      mockS3Service.upload!.mock.calls[0][0],
-      "cleanup-job-123",
-      expect.any(Error), // The actual error is passed as third param
-    );
-  });
+      await expect(
+        useCase.execute(makeMulterFile(), makeDto(), "user-123"),
+      ).rejects.toThrow("Upload failed");
 
-  it("calls cleanupFailedUpload with uploadAttempted=false when upload fails", async () => {
-    const { useCase, mockFileDeletionService, mockS3Service } = await buildUseCase({
-      transactionShouldFail: true,
+      // cleanupFailedUpload was called with the upload error as third param
+      expect(mockFileDeletionService.cleanupFailedUpload).toHaveBeenCalledTimes(1);
+      expect(mockFileDeletionService.cleanupFailedUpload).toHaveBeenCalledWith(
+        mockS3Service.upload!.mock.calls[0][0],
+        "cleanup-job-123",
+        expect.any(Error), // The actual error is passed as third param
+      );
     });
 
-    mockS3Service.upload.mockRejectedValue(new Error("Upload failed"));
+    it("swallows cleanupFailedUpload errors (logs only) and still rethrows the original error", async () => {
+      const { useCase, mockFileDeletionService } = await buildUseCase({
+        transactionShouldFail: true,
+      });
 
-    await expect(
-      useCase.execute(makeMulterFile(), makeDto(), "user-123"),
-    ).rejects.toThrow("Upload failed");
+      // The real service catches all errors and never throws
+      // We mock it to resolve (as the real service would)
+      mockFileDeletionService.cleanupFailedUpload.mockResolvedValue(undefined);
 
-    // cleanupFailedUpload was called with the upload error as third param
-    expect(mockFileDeletionService.cleanupFailedUpload).toHaveBeenCalledTimes(1);
-    expect(mockFileDeletionService.cleanupFailedUpload).toHaveBeenCalledWith(
-      mockS3Service.upload!.mock.calls[0][0],
-      "cleanup-job-123",
-      expect.any(Error), // The actual error is passed as third param
-    );
-  });
+      // The original transaction error propagates
+      await expect(
+        useCase.execute(makeMulterFile(), makeDto(), "user-123"),
+      ).rejects.toThrow("Transaction failed");
 
-  it("swallows cleanupFailedUpload errors (logs only) and still rethrows the original error", async () => {
-    const { useCase, mockFileDeletionService } = await buildUseCase({
-      transactionShouldFail: true,
+      // cleanupFailedUpload was still attempted.
+      expect(mockFileDeletionService.cleanupFailedUpload).toHaveBeenCalledTimes(1);
     });
 
-    // The real service catches all errors and never throws
-    // We mock it to resolve (as the real service would)
-    mockFileDeletionService.cleanupFailedUpload.mockResolvedValue(undefined);
+    it("does NOT attempt cleanup when the transaction succeeds", async () => {
+      const { useCase, mockFileDeletionService } = await buildUseCase();
 
-    // The original transaction error propagates
-    await expect(
-      useCase.execute(makeMulterFile(), makeDto(), "user-123"),
-    ).rejects.toThrow("Transaction failed");
+      await useCase.execute(makeMulterFile(), makeDto(), "user-123");
 
-    // cleanupFailedUpload was still attempted.
-    expect(mockFileDeletionService.cleanupFailedUpload).toHaveBeenCalledTimes(1);
+      expect(mockFileDeletionService.cleanupFailedUpload).not.toHaveBeenCalled();
+    });
   });
-
-  it("does NOT attempt cleanup when the transaction succeeds", async () => {
-    const { useCase, mockFileDeletionService } = await buildUseCase();
-
-    await useCase.execute(makeMulterFile(), makeDto(), "user-123");
-
-    expect(mockFileDeletionService.cleanupFailedUpload).not.toHaveBeenCalled();
-  });
-});
 });

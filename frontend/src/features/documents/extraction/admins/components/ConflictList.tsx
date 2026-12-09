@@ -1,20 +1,22 @@
 import { Check, Copy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type {
-  IncomingDocumentConflict,
-  IncomingDocumentConflictColumn,
-} from "../../../../../lib/is-incoming-document-conflict-error";
 
-const COLUMN_LABEL: Record<IncomingDocumentConflictColumn, string> = {
+/** Display labels for every column either direction can report. */
+const COLUMN_LABEL: Record<string, string> = {
   subject: "Subject",
   document_from: "Sender",
+  to: "Recipient",
 };
 
+/** Minimal shape both incoming and outgoing conflicts satisfy. */
+export interface ConflictLike {
+  id: string;
+  code: string | null;
+  columns: readonly string[];
+}
+
 /** How many records share the given column; drives the "Matches N existing records" notes. */
-export function countMatches(
-  conflicts: IncomingDocumentConflict[],
-  column: IncomingDocumentConflictColumn,
-): number {
+export function countMatches(conflicts: readonly ConflictLike[], column: string): number {
   return conflicts.filter((c) => c.columns.includes(column)).length;
 }
 
@@ -53,7 +55,7 @@ function CopyCodeButton({ code }: { code: string }) {
 }
 
 interface Props {
-  conflicts: IncomingDocumentConflict[];
+  conflicts: readonly ConflictLike[];
 }
 
 /** Lists the existing records (by tracking code) that clash with the new document. */
@@ -85,7 +87,7 @@ export default function ConflictList({ conflicts }: Props) {
             )}
             {conflict.columns.length > 0 && (
               <p className="mt-0.5 text-theme-xs text-warning-700 dark:text-warning-400">
-                Same {conflict.columns.map((c) => COLUMN_LABEL[c]).join(" and ")}
+                Same {conflict.columns.map((c) => COLUMN_LABEL[c] ?? c).join(" and ")}
               </p>
             )}
           </div>

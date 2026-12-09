@@ -2,6 +2,7 @@ import { ConflictException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
 import { generateDocumentCode } from "../../../../../document/utils/document-code.util";
+import { DocumentAuditService } from "../../../../audit/service/document-audit.service";
 import { DocumentFileService } from "../../../../document-file/service/document-file.service";
 import { ExtractedDocumentQueueService } from "../../../../extracted-document-queue/service/extracted-document-queue.service";
 import { IncomingDocumentsReadRepository } from "../../../repository/incoming-document-repository/active/incoming-document.read.repository";
@@ -28,6 +29,7 @@ describe("CreateIncomingFromQueueHandler", () => {
   let incomingReadRepository: { checkDuplicates: jest.Mock };
   let documentFileService: { updateCode: jest.Mock };
   let counterService: { createIncomingDocumentCount: jest.Mock };
+  let documentAuditService: { recordCreatedFromQueue: jest.Mock };
 
   beforeEach(async () => {
     dataSource = {
@@ -58,6 +60,9 @@ describe("CreateIncomingFromQueueHandler", () => {
     counterService = {
       createIncomingDocumentCount: jest.fn().mockResolvedValue(undefined),
     };
+    documentAuditService = {
+      recordCreatedFromQueue: jest.fn().mockResolvedValue(undefined),
+    };
 
     (generateDocumentCode as jest.Mock).mockReturnValue("INC-2024-0001");
 
@@ -73,6 +78,7 @@ describe("CreateIncomingFromQueueHandler", () => {
         { provide: IncomingDocumentsReadRepository, useValue: incomingReadRepository },
         { provide: DocumentFileService, useValue: documentFileService },
         { provide: AssignmentCounterService, useValue: counterService },
+        { provide: DocumentAuditService, useValue: documentAuditService },
       ],
     }).compile();
 
