@@ -1,7 +1,9 @@
 import { ConflictException, NotFoundException } from "@nestjs/common";
 import { CommandHandler, ICommandHandler } from "@nestjs/cqrs";
 import { DataSource, EntityManager } from "typeorm";
+import { DivisionNotificationService } from "../../../../notification/services/division-notification.service";
 import { DivisionService } from "../../../../user/service/division.service";
+import { DocumentFileService } from "../../../document-file/service/document-file.service";
 import {
   IncomingDocumentAssignmentEntity,
   OfficeType,
@@ -27,6 +29,8 @@ export class AssignIncomingDocumentToDivisionHandler
     private readonly divisionService: DivisionService,
     private readonly counterService: AssignmentCounterService,
     private readonly incomingActivity: IncomingDocumentActivityService,
+    private readonly divisionNotification: DivisionNotificationService,
+    private readonly documentFile: DocumentFileService,
   ) {}
 
   async execute(command: AssignIncomingDocumentToDivisionCommand) {
@@ -115,6 +119,22 @@ export class AssignIncomingDocumentToDivisionHandler
           divisionId: dto.divisionId,
           divisionName: division.division_name,
         });
+
+        const documentFile = await this.documentFile.findById(
+          incomingDocument.document_file_id,
+          manager,
+        );
+
+        await this.divisionNotification.notifyDocumentRouted(
+          {
+            divisionId: dto.divisionId,
+            documentId: incomingDocument.id,
+            documentCode: documentFile.code ?? "",
+            subject: incomingDocument.subject,
+            actorId: createdById,
+          },
+          manager,
+        );
       });
     } catch (error) {
       const mapped = mapIncomingDocumentError(error);

@@ -7,7 +7,8 @@ import { CommandHandler, ICommandHandler } from "@nestjs/cqrs";
 import { DataSource } from "typeorm";
 
 import { FileDeletionStore } from "../../../../../storage/file-deletion/file-deletion.store";
-
+import { DocumentAuditDirection } from "../../../audit/entity/document-audit.entity";
+import { DocumentAuditService } from "../../../audit/service/document-audit.service";
 import { DocumentFileRepository } from "../../../document-file/repository/document-file.repository";
 import { DocumentTrackingTokenRepository } from "../../../document-file/repository/document-tracking-token.repository";
 import { OutgoingDocumentReadRepository } from "../../repository/outgoing-documents.read.repository";
@@ -25,10 +26,11 @@ export class DeleteOutgoingDocumentHandler
     private readonly documentTrackingTokenRepository: DocumentTrackingTokenRepository,
     private readonly documentFileRepository: DocumentFileRepository,
     private readonly fileDeletionStore: FileDeletionStore,
+    private readonly documentAudit: DocumentAuditService,
   ) {}
 
   async execute(command: DeleteOutgoingDocumentCommand): Promise<void> {
-    const { outgoingDocumentId } = command;
+    const { outgoingDocumentId, actorId } = command;
 
     await this.dataSource.transaction(async (manager) => {
       const outgoingDocument = await this.outgoingReadRepository.findForUpdate(
@@ -53,9 +55,10 @@ export class DeleteOutgoingDocumentHandler
         manager,
       );
 
-      if (!documentFile) {
-        throw new NotFoundException("Document file not found.");
-      }
+      if (!documentFile)
+        throw new NotFoundException("Associated file not found for this document");
+
+      if (!documentFile.code) throw new NotFoundException("Document file code not found");
 
       await this.documentTrackingTokenRepository.deleteByDocumentFileId(
         manager,
@@ -80,6 +83,16 @@ export class DeleteOutgoingDocumentHandler
         throw new InternalServerErrorException("Failed to delete document file.");
       }
 
+      await this.documentAudit.recordDeleted(
+        {
+          document_id: outgoingDocument.id,
+          tracking_code: documentFile.code,
+          direction: DocumentAuditDirection.OUTGOING,
+          subject: outgoingDocument.subject,
+          actor_id: actorId,
+        },
+        manager,
+      );
       await this.fileDeletionStore.enqueue(manager, documentFile.object_key);
     });
   }

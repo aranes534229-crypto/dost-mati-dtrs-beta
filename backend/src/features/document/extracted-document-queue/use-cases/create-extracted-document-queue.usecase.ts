@@ -3,6 +3,7 @@ import { DataSource } from "typeorm";
 import { FileDeletionJobService } from "../../../../storage/file-deletion/file-deletion.service";
 import { buildDocumentKey } from "../../../../storage/s3/buildDocumentKey";
 import { S3Service } from "../../../../storage/s3/s3.service";
+import { AdminNotificationService } from "../../../notification/services/admin-notification.service";
 import { DocumentFileService } from "../../document-file/service/document-file.service";
 import { DocumentTrackingTokenService } from "../../document-file/service/document-tracking-token.service";
 import { ExtractionService } from "../../extraction/extraction.service";
@@ -29,6 +30,7 @@ export class CreateExtractedDocumentQueueUseCase {
     private readonly documentTrackingTokenService: DocumentTrackingTokenService,
     private readonly s3Service: S3Service,
     private readonly fileDeletion: FileDeletionJobService,
+    private readonly adminNotification: AdminNotificationService,
   ) {}
 
   async execute(
@@ -74,7 +76,7 @@ export class CreateExtractedDocumentQueueUseCase {
           manager,
         );
 
-        await this.extractedDocumentQueueService.create(
+        const queue = await this.extractedDocumentQueueService.create(
           {
             document_file_id: documentFile.id,
             extracted_data: extracted.fields,
@@ -87,6 +89,14 @@ export class CreateExtractedDocumentQueueUseCase {
 
         const trackingToken = await this.documentTrackingTokenService.create(
           documentFile.id,
+          manager,
+        );
+
+        const subject =
+          extracted.fields.find((item) => item.field === "subject")?.value ?? null;
+
+        await this.adminNotification.notifyQueueDocumentCreated(
+          { queueDocumentId: queue.id, subject, actorId: user_id },
           manager,
         );
 

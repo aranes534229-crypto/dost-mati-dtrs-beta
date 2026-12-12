@@ -13,17 +13,20 @@ export const useAssignIncomingDocumentToDivision = () => {
     onSuccess: async (_, dto) => {
       toast.success("Document assigned to division successfully.");
 
-      await queryClient.invalidateQueries({
-        queryKey: ["assigned-division-notice-counts"],
-      });
-
-      await queryClient.invalidateQueries({
-        queryKey: ["incoming-document-activities", dto.incomingDocumentId],
-      });
-
-      await queryClient.invalidateQueries({
-        queryKey: ["incoming-documents"],
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["assigned-division-notice-counts"],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["incoming-document-activities", dto.incomingDocumentId],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["incoming-documents"],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["division-incoming-document-assignments"],
+        }),
+      ]);
     },
   });
 };

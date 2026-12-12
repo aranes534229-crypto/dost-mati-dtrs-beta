@@ -7,7 +7,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { FindArchivedIncomingDocumentsParams } from "../../types/archived-incoming-document.types";
 
 // Mock the service
-const mockFindAll = vi.fn();
+const { mockFindAll } = vi.hoisted(() => ({
+  mockFindAll: vi.fn(),
+}));
 
 vi.mock("../../../../service/arhived-incoming-document.service", () => ({
   ArchivedIncomingDocumentService: {
@@ -63,7 +65,7 @@ function wireInfiniteQuery(
     error: overrides.isError ? new Error("Query failed") : null,
     fetchNextPage: vi.fn(),
     hasNextPage:
-      overrides.nextCursor !== undefined ?? MOCK_RESPONSE_PAGE_1.nextCursor !== undefined,
+      overrides.hasNextPage ?? MOCK_RESPONSE_PAGE_1.nextCursor !== undefined,
     isFetchingNextPage: overrides.isFetchingNextPage ?? false,
   };
 

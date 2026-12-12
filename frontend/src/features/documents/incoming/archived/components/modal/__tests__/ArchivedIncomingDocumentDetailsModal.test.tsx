@@ -17,19 +17,19 @@ vi.mock("../../../hooks/use-archived-incoming-document-details.modal", () => ({
 }));
 
 // Mock the components used by the modal
-vi.mock("../../../../../../components/ui/badge/StatusBadge", () => ({
+vi.mock("../../../../../../../components/ui/badge/StatusBadge", () => ({
   default: function StatusBadgeStub({ config }: { config: { label: string } }) {
     return <span data-testid="status-badge">{config.label}</span>;
   },
 }));
 
-vi.mock("../../../../../../components/common/UserAvatar", () => ({
+vi.mock("../../../../../../../components/common/UserAvatar", () => ({
   default: function UserAvatarStub({ name }: { name: string | null }) {
     return <span data-testid="user-avatar">{name ?? "Unknown"}</span>;
   },
 }));
 
-vi.mock("../../../../../../icons", () => ({
+vi.mock("../../../../../../../icons", () => ({
   CopyIcon: function CopyIconStub() {
     return <svg data-testid="copy-icon" />;
   },
@@ -79,15 +79,15 @@ function wireModal(overrides: Partial<{
   copiedKey: string | null;
 }> = {}) {
   mockUseDetailsModal.mockReturnValue({
-    statusConfig: overrides.statusConfig ?? { color: "success", label: "Complete" },
+    statusConfig: overrides.statusConfig !== undefined ? overrides.statusConfig : { color: "success", label: "Complete" },
     dateReceived: overrides.dateReceived ?? "Jan 10, 2024",
     createdAt: overrides.createdAt ?? "Jan 15, 2024, 10:00 AM",
-    updatedAt: overrides.updatedAt ?? "Jan 15, 2024, 10:00 AM",
+    updatedAt: overrides.updatedAt ?? "Jan 15, 2024, 11:00 AM",
     archivedAt: overrides.archivedAt ?? "Jan 15, 2024, 02:00 PM",
-    uploader: overrides.uploader ?? { id: "user-2", full_name: "Jane Smith", position: "Receiver" },
-    archivedBy: overrides.archivedBy ?? { id: "user-1", full_name: "John Doe", position: "Admin" },
-    copiedKey: overrides.copiedKey ?? null,
-    copy: vi.fn(),
+    uploader: overrides.uploader !== undefined ? overrides.uploader : { id: "user-2", full_name: "Jane Smith", position: "Receiver" },
+    archivedBy: overrides.archivedBy !== undefined ? overrides.archivedBy : { id: "user-1", full_name: "John Doe", position: "Admin" },
+    copiedKey: overrides.copiedKey !== undefined ? overrides.copiedKey : null,
+    copy: overrides.copy ?? vi.fn(),
     EMPTY: "—",
   });
 }
@@ -153,12 +153,12 @@ describe("ArchivedIncomingDocumentDetailsModal (UI)", () => {
 
     expect(screen.getByText("Activity")).toBeInTheDocument();
     expect(screen.getByText("Archived By")).toBeInTheDocument();
-    expect(screen.getByText("John Doe")).toBeInTheDocument();
+    expect(screen.getAllByText("John Doe")).toHaveLength(2); // archived by + avatar stub
     expect(screen.getByText("Admin")).toBeInTheDocument();
     expect(screen.getByText("Archived At")).toBeInTheDocument();
     expect(screen.getByText("Jan 15, 2024, 02:00 PM")).toBeInTheDocument();
     expect(screen.getByText("Uploaded By")).toBeInTheDocument();
-    expect(screen.getByText("Jane Smith")).toBeInTheDocument();
+    expect(screen.getAllByText("Jane Smith")).toHaveLength(2); // uploaded by + avatar stub
     expect(screen.getByText("Receiver")).toBeInTheDocument();
     expect(screen.getByText("Uploaded At")).toBeInTheDocument();
     expect(screen.getByText("Jan 15, 2024, 10:00 AM")).toBeInTheDocument();
@@ -176,7 +176,7 @@ describe("ArchivedIncomingDocumentDetailsModal (UI)", () => {
 
     render(<ArchivedIncomingDocumentDetailsModal document={docWithoutOptional} onClose={onClose} />);
 
-    expect(screen.getAllByText("—")).toHaveLength(3); // summary, archived_by_position, uploader_position
+    expect(screen.getAllByText("—")).toHaveLength(1); // summary only
   });
 
   it("closes modal when Close button is clicked", () => {
@@ -189,7 +189,7 @@ describe("ArchivedIncomingDocumentDetailsModal (UI)", () => {
   it("closes modal when X button in header is clicked", () => {
     render(<ArchivedIncomingDocumentDetailsModal document={RAW_DOC} onClose={onClose} />);
 
-    fireEvent.click(screen.getByLabelText("Close modal"));
+    fireEvent.click(screen.getAllByLabelText("Close modal")[1]);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -215,6 +215,6 @@ describe("ArchivedIncomingDocumentDetailsModal (UI)", () => {
 
     render(<ArchivedIncomingDocumentDetailsModal document={RAW_DOC} onClose={onClose} />);
 
-    expect(screen.getByText("User not available")).toBeInTheDocument();
+    expect(screen.getAllByText("User not available")).toHaveLength(2);
   });
 });

@@ -29,6 +29,7 @@
 import { ConflictException, NotFoundException } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { DataSource, EntityManager } from "typeorm";
+import { UserNotificationService } from "../../../notification/services/user-notification.service";
 import { S3Service } from "../../../../storage/s3/s3.service";
 import { DocumentFileService } from "../../document-file/service/document-file.service";
 import { ExtractedDocumentQueueStatus } from "../entities/extracted-document-queue.entity";
@@ -96,6 +97,10 @@ async function buildUseCase(
     delete: jest.fn().mockResolvedValue(undefined),
   };
 
+  const mockUserNotificationService: Partial<UserNotificationService> = {
+    notifyQueueDocumentInvalidated: jest.fn().mockResolvedValue(undefined),
+  };
+
   const mockDataSource: Partial<DataSource> = {
     transaction: jest.fn().mockImplementation(async (cb) => {
       if (opts.transactionShouldFail) {
@@ -116,6 +121,7 @@ async function buildUseCase(
         useValue: mockInvalidationResponseRepository,
       },
       { provide: S3Service, useValue: mockS3Service },
+      { provide: UserNotificationService, useValue: mockUserNotificationService },
     ],
   }).compile();
 
@@ -125,6 +131,7 @@ async function buildUseCase(
     mockDocumentFileService,
     mockInvalidationResponseRepository,
     mockS3Service,
+    mockUserNotificationService,
     mockDataSource,
   };
 }

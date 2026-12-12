@@ -1,6 +1,9 @@
 import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { CommandHandler, ICommandHandler } from "@nestjs/cqrs";
 import { DataSource } from "typeorm";
+import { DocumentAuditDirection } from "../../../audit/entity/document-audit.entity";
+import { DocumentAuditService } from "../../../audit/service/document-audit.service";
+import { DocumentFileService } from "../../../document-file/service/document-file.service";
 import { IncomingDocumentStatus } from "../../entities/incoming-document-entity";
 import { IncomingDocumentsReadRepository } from "../../repository/incoming-document-repository/active/incoming-document.read.repository";
 import { IncomingDocumentsWriteRepository } from "../../repository/incoming-document-repository/active/incoming-document.write.repository";
@@ -15,6 +18,8 @@ export class ArchiveIncomingDocumentHandler
     private readonly dataSource: DataSource,
     private readonly incomingDocumentWriteRepository: IncomingDocumentsWriteRepository,
     private readonly incomingDocumentReadRepository: IncomingDocumentsReadRepository,
+    private readonly documentAudit: DocumentAuditService,
+    private readonly documentFileService: DocumentFileService,
   ) {}
 
   async execute(command: ArchiveIncomingDocumentCommand): Promise<void> {
@@ -47,9 +52,30 @@ export class ArchiveIncomingDocumentHandler
         });
       }
 
+      const documentFile = await this.documentFileService.findById(
+        incomingDocument.document_file_id,
+        manager,
+      );
+
+      if (!documentFile)
+        throw new NotFoundException("Associated file not found for this document");
+
+      if (!documentFile.code) throw new NotFoundException("Document file code not found");
+
       await this.incomingDocumentWriteRepository.archive(
         incomingDocumentId,
         archivedBy,
+        manager,
+      );
+
+      await this.documentAudit.recordArchived(
+        {
+          document_id: incomingDocument.id,
+          tracking_code: documentFile.code,
+          direction: DocumentAuditDirection.INCOMING,
+          subject: incomingDocument.subject,
+          actor_id: archivedBy,
+        },
         manager,
       );
     });

@@ -6,7 +6,9 @@ import {
 } from "@nestjs/common";
 import { CommandHandler, ICommandHandler } from "@nestjs/cqrs";
 import { DataSource } from "typeorm";
-
+import { AdminNotificationService } from "../../../../notification/services/admin-notification.service";
+import { DivisionNotificationService } from "../../../../notification/services/division-notification.service";
+import { DocumentFileService } from "../../../document-file/service/document-file.service";
 import { IncomingDocumentStatus } from "../../entities/incoming-document-entity";
 import { IncomingDocumentsReadRepository } from "../../repository/incoming-document-repository/active/incoming-document.read.repository";
 import { IncomingDocumentsWriteRepository } from "../../repository/incoming-document-repository/active/incoming-document.write.repository";
@@ -26,8 +28,12 @@ export class UpdateIncomingDocumentStatusHandler
     private readonly incomingWriteRepository: IncomingDocumentsWriteRepository,
     private readonly statusRepository: IncomingDocumentStatusRepository,
     private readonly routingRepository: IncomingDocumentRoutingRepository,
+    private readonly documenrFile: DocumentFileService,
 
     private readonly incomingDocumentActivityService: IncomingDocumentActivityService,
+
+    private readonly adminNotification: AdminNotificationService,
+    private readonly divisionNotification: DivisionNotificationService,
   ) {}
 
   async execute(command: UpdateIncomingDocumentStatusCommand): Promise<void> {
@@ -46,6 +52,23 @@ export class UpdateIncomingDocumentStatusHandler
 
       if (!incomingDocument) {
         throw new NotFoundException("Incoming document not found.");
+      }
+
+      const documentFile = await this.documenrFile.findById(
+        incomingDocument.document_file_id,
+        manager,
+      );
+
+      if (!documentFile) {
+        throw new NotFoundException(
+          "We could not find the incoming document. It may have been moved or deleted.",
+        );
+      }
+
+      if (!documentFile.code) {
+        throw new NotFoundException(
+          "This incoming document is missing a tracking code and cannot be processed.",
+        );
       }
 
       const statusFrom = incomingDocument.status;
@@ -76,6 +99,37 @@ export class UpdateIncomingDocumentStatusHandler
         previousStatus: statusFrom,
         newStatus: statusTo,
       });
+
+      await this.adminNotification.notifyIncomingStatusChanged(
+        {
+          previousStatus: statusFrom,
+          newStatus: statusTo,
+          subject: incomingDocument.subject,
+          documentId: incomingDocumentId,
+          documentCode: documentFile.code,
+          actorId: changedBy,
+        },
+        manager,
+      );
+
+      const routedDivisions =
+        await this.routingRepository.findAllByIncomingDocumentId(incomingDocumentId);
+
+      await this.divisionNotification.notifyDivisionDocumentStatusChanged(
+        {
+          documentId: incomingDocument.id,
+          documentCode: documentFile.code,
+          subject: incomingDocument.subject,
+          actorId: changedBy,
+          previousStatus: statusFrom,
+          newStatus: incomingDocument.status,
+          divisions: routedDivisions.map((routing) => ({
+            divisionId: routing.division_id,
+            divisionName: routing.division.division_name,
+          })),
+        },
+        manager,
+      );
     });
   }
 

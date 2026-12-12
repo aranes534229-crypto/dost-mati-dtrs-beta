@@ -1,8 +1,11 @@
 import { ConflictException, NotFoundException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
+import { DivisionNotificationService } from "../../../../../notification/services/division-notification.service";
 import { DivisionService } from "../../../../../user/service/division.service";
+import { DocumentFileService } from "../../../../document-file/service/document-file.service";
 import { AssignmentStatus } from "../../../enums/assignment-status.enum";
+import { IncomingDocumentsReadRepository } from "../../../repository/incoming-document-repository/active/incoming-document.read.repository";
 import { IncomingDocumentAssignmentsReadRepository } from "../../../repository/incoming-document-assignment-repository/incoming-document-assignment.read.repository";
 import { IncomingDocumentRoutingRepository } from "../../../repository/incoming-document-routing-repository";
 import { IncomingDocumentActivityService } from "../../../services/incoming-document-activity.service";
@@ -16,6 +19,9 @@ describe("DeleteIncomingDocumentRoutingHandler", () => {
   let assignmentReadRepository: { existsByStatuses: jest.Mock };
   let incomingActivity: { divisionUnrouted: jest.Mock };
   let divisionService: { findById: jest.Mock };
+  let incomingRepository: { findById: jest.Mock };
+  let documentFileService: { findById: jest.Mock };
+  let divisionNotificationService: { notifyDocumentUnrouted: jest.Mock };
 
   beforeEach(async () => {
     dataSource = {
@@ -33,6 +39,9 @@ describe("DeleteIncomingDocumentRoutingHandler", () => {
     };
     incomingActivity = { divisionUnrouted: jest.fn().mockResolvedValue(undefined) };
     divisionService = { findById: jest.fn().mockResolvedValue({ id: "division-123", division_name: "Test Division" }) };
+    incomingRepository = { findById: jest.fn().mockResolvedValue({ id: "doc-123", document_file_id: "file-123", subject: "Test Subject" }) };
+    documentFileService = { findById: jest.fn().mockResolvedValue({ code: "INC-2024-0001" }) };
+    divisionNotificationService = { notifyDocumentUnrouted: jest.fn().mockResolvedValue(undefined) };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -42,6 +51,9 @@ describe("DeleteIncomingDocumentRoutingHandler", () => {
         { provide: IncomingDocumentAssignmentsReadRepository, useValue: assignmentReadRepository },
         { provide: IncomingDocumentActivityService, useValue: incomingActivity },
         { provide: DivisionService, useValue: divisionService },
+        { provide: IncomingDocumentsReadRepository, useValue: incomingRepository },
+        { provide: DocumentFileService, useValue: documentFileService },
+        { provide: DivisionNotificationService, useValue: divisionNotificationService },
       ],
     }).compile();
 

@@ -13,9 +13,14 @@ export function useCreateIncomingDocument() {
       }),
 
     onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: ["incoming-documents"],
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["incoming-documents"],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["document-audits"],
+        }),
+      ]);
     },
   });
 }

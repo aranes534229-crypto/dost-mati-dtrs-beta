@@ -271,38 +271,50 @@ describe("UserPermissionController", () => {
   describe("setUserManagementPermission (PUT /user-permissions/user-management/:userId)", () => {
     it("delegates userId and dto to the service and resolves to undefined", async () => {
       const userId = "user-1";
+      const actorId = "actor-1";
       const dto: SetUserManagementPermissionDto = {
         add: true,
         edit: true,
         disable: true,
       };
+      const req = { user: { id: actorId } } as never;
 
       service.setUserManagementPermission.mockResolvedValue(undefined);
 
-      const result = await controller.setUserManagementPermission(userId, dto);
+      const result = await controller.setUserManagementPermission(userId, dto, req);
 
       expect(service.setUserManagementPermission).toHaveBeenCalledTimes(1);
-      expect(service.setUserManagementPermission).toHaveBeenCalledWith(userId, dto);
+      expect(service.setUserManagementPermission).toHaveBeenCalledWith(
+        userId,
+        dto,
+        actorId,
+      );
       expect(result).toBeUndefined();
     });
 
     it("propagates a BadRequestException from the service (e.g. granting reactivate without disable)", async () => {
       const userId = "user-2";
+      const actorId = "actor-2";
       const dto: SetUserManagementPermissionDto = {
         disable: false,
         reactivate: true,
       };
+      const req = { user: { id: actorId } } as never;
 
       const error = new Error(
         "reactivate and delete cannot be granted when disable is not granted",
       );
       service.setUserManagementPermission.mockRejectedValue(error);
 
-      await expect(controller.setUserManagementPermission(userId, dto)).rejects.toThrow(
-        error,
-      );
+      await expect(
+        controller.setUserManagementPermission(userId, dto, req),
+      ).rejects.toThrow(error);
 
-      expect(service.setUserManagementPermission).toHaveBeenCalledWith(userId, dto);
+      expect(service.setUserManagementPermission).toHaveBeenCalledWith(
+        userId,
+        dto,
+        actorId,
+      );
     });
   });
 

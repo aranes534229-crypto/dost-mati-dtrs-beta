@@ -1,6 +1,9 @@
 import { ConflictException, NotFoundException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { DataSource, EntityManager } from "typeorm";
+import { DocumentAuditDirection } from "../../../../audit/entity/document-audit.entity";
+import { DocumentAuditService } from "../../../../audit/service/document-audit.service";
+import { DocumentFileService } from "../../../../document-file/service/document-file.service";
 import { IncomingDocumentStatus } from "../../../entities/incoming-document-entity";
 import { IncomingDocumentsReadRepository } from "../../../repository/incoming-document-repository/active/incoming-document.read.repository";
 import { IncomingDocumentsWriteRepository } from "../../../repository/incoming-document-repository/active/incoming-document.write.repository";
@@ -16,6 +19,8 @@ describe("ArchiveIncomingDocumentHandler", () => {
   let dataSource: { transaction: jest.Mock };
   let incomingReadRepository: { findForUpdate: jest.Mock };
   let incomingWriteRepository: { archive: jest.Mock };
+  let documentFileService: { findById: jest.Mock };
+  let documentAuditService: { recordArchived: jest.Mock };
 
   beforeEach(async () => {
     dataSource = {
@@ -31,6 +36,8 @@ describe("ArchiveIncomingDocumentHandler", () => {
         id: "doc-123",
         status: IncomingDocumentStatus.COMPLETE,
         archived_at: null,
+        document_file_id: "file-123",
+        subject: "Test Subject",
       }),
     };
 
@@ -38,12 +45,17 @@ describe("ArchiveIncomingDocumentHandler", () => {
       archive: jest.fn().mockResolvedValue(true),
     };
 
+    documentFileService = { findById: jest.fn().mockResolvedValue({ code: "INC-2024-0001" }) };
+    documentAuditService = { recordArchived: jest.fn().mockResolvedValue(undefined) };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ArchiveIncomingDocumentHandler,
         { provide: DataSource, useValue: dataSource },
         { provide: IncomingDocumentsReadRepository, useValue: incomingReadRepository },
         { provide: IncomingDocumentsWriteRepository, useValue: incomingWriteRepository },
+        { provide: DocumentFileService, useValue: documentFileService },
+        { provide: DocumentAuditService, useValue: documentAuditService },
       ],
     }).compile();
 
@@ -70,6 +82,20 @@ describe("ArchiveIncomingDocumentHandler", () => {
       expect(incomingWriteRepository.archive).toHaveBeenCalledWith(
         "doc-123",
         "user-456",
+        expect.any(Object),
+      );
+      expect(documentFileService.findById).toHaveBeenCalledWith(
+        "file-123",
+        expect.any(Object),
+      );
+      expect(documentAuditService.recordArchived).toHaveBeenCalledWith(
+        expect.objectContaining({
+          document_id: "doc-123",
+          tracking_code: "INC-2024-0001",
+          direction: DocumentAuditDirection.INCOMING,
+          subject: "Test Subject",
+          actor_id: "user-456",
+        }),
         expect.any(Object),
       );
     });

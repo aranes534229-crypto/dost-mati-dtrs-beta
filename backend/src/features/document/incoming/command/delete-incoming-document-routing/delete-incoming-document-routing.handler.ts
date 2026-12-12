@@ -1,9 +1,12 @@
 import { ConflictException, NotFoundException } from "@nestjs/common";
 import { CommandHandler, ICommandHandler } from "@nestjs/cqrs";
 import { DataSource } from "typeorm";
+import { DivisionNotificationService } from "../../../../notification/services/division-notification.service";
 import { DivisionService } from "../../../../user/service/division.service";
+import { DocumentFileService } from "../../../document-file/service/document-file.service";
 import { AssignmentStatus } from "../../enums/assignment-status.enum";
 import { IncomingDocumentAssignmentsReadRepository } from "../../repository/incoming-document-assignment-repository/incoming-document-assignment.read.repository";
+import { IncomingDocumentsReadRepository } from "../../repository/incoming-document-repository/active/incoming-document.read.repository";
 import { IncomingDocumentRoutingRepository } from "../../repository/incoming-document-routing-repository";
 import { IncomingDocumentActivityService } from "../../services/incoming-document-activity.service";
 import { DeleteIncomingDocumentRoutingCommand } from "./delete-incoming-document-routing.command";
@@ -18,6 +21,9 @@ export class DeleteIncomingDocumentRoutingHandler
     private readonly assignmentReadRepository: IncomingDocumentAssignmentsReadRepository,
     private readonly incomingActivity: IncomingDocumentActivityService,
     private readonly divisionService: DivisionService,
+    private readonly documentFileService: DocumentFileService,
+    private readonly divisionNotification: DivisionNotificationService,
+    private readonly incomingRepository: IncomingDocumentsReadRepository,
   ) {}
 
   async execute(command: DeleteIncomingDocumentRoutingCommand): Promise<void> {
@@ -31,6 +37,16 @@ export class DeleteIncomingDocumentRoutingHandler
         throw new NotFoundException("Incoming document routing not found.");
       }
 
+      const incomingDocument = await this.incomingRepository.findById(
+        routing.incoming_document_id,
+        manager,
+      );
+
+      if (!incomingDocument) {
+        throw new NotFoundException(
+          "The requested incoming document could not be found.",
+        );
+      }
       const division = await this.divisionService.findById(routing.division_id);
 
       const hasIncompleteAssignments =
@@ -55,6 +71,22 @@ export class DeleteIncomingDocumentRoutingHandler
         divisionId: division.id,
         divisionName: division.division_name,
       });
+
+      const documentFile = await this.documentFileService.findById(
+        incomingDocument.document_file_id,
+        manager,
+      );
+
+      await this.divisionNotification.notifyDocumentUnrouted(
+        {
+          divisionId: routing.division_id,
+          documentId: routing.incoming_document_id,
+          documentCode: documentFile.code,
+          subject: incomingDocument.subject,
+          actorId: command.unrouteBy,
+        },
+        manager,
+      );
     });
   }
 }

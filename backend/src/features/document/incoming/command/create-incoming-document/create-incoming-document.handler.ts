@@ -5,6 +5,7 @@ import { FileDeletionJobService } from "../../../../../storage/file-deletion/fil
 import { buildDocumentKey } from "../../../../../storage/s3/buildDocumentKey";
 import { S3Service } from "../../../../../storage/s3/s3.service";
 import { capitalizeWords } from "../../../../../util/capitalizer";
+import { AdminNotificationService } from "../../../../notification/services/admin-notification.service";
 import { DocumentAuditDirection } from "../../../audit/entity/document-audit.entity";
 import { DocumentAuditService } from "../../../audit/service/document-audit.service";
 import { DocumentFileService } from "../../../document-file/service/document-file.service";
@@ -32,6 +33,7 @@ export class CreateIncomingDocumentHandler
     private readonly eventBus: EventBus,
     private readonly s3Service: S3Service,
     private readonly dataSource: DataSource,
+    private readonly adminNotification: AdminNotificationService,
   ) {}
 
   async execute(command: CreateIncomingDocumentCommand) {
@@ -115,6 +117,16 @@ export class CreateIncomingDocumentHandler
         );
 
         const trackingToken = await this.trackingService.create(documentFile.id, manager);
+
+        await this.adminNotification.notifyIncomingCreated(
+          {
+            documentId: savedDocument.id,
+            documentCode: code,
+            subject: savedDocument.subject,
+            actorId: uploaderId,
+          },
+          manager,
+        );
 
         // The file is now referenced by committed rows: cancel the safety net
         // in the same transaction, so both commit (or roll back) together.

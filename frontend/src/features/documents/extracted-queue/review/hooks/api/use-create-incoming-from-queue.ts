@@ -21,6 +21,9 @@ export function useCreateIncomingFromQueue() {
         queryClient.invalidateQueries({
           queryKey: ["extracted-document-queues"],
         }),
+        queryClient.invalidateQueries({
+          queryKey: ["document-audits"],
+        }),
       ]);
     },
   });

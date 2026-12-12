@@ -2,14 +2,18 @@ import { ConflictException, ForbiddenException, NotFoundException } from "@nestj
 import { CommandHandler, ICommandHandler } from "@nestjs/cqrs";
 import { DataSource, EntityManager } from "typeorm";
 import { Role } from "../../../../../auth/authorization/enum/roles.enum";
+import { AdminNotificationService } from "../../../../notification/services/admin-notification.service";
+import { DivisionNotificationService } from "../../../../notification/services/division-notification.service";
 import { DivisionEntity } from "../../../../user/entities/division.entity";
 import { DivisionService } from "../../../../user/service/division.service";
+import { DocumentFileService } from "../../../document-file/service/document-file.service";
 import {
   IncomingDocumentAssignmentEntity,
   OfficeType,
 } from "../../entities/incoming-document-assignment.entity";
 import { AssignmentStatus } from "../../enums/assignment-status.enum";
 import { IncomingDocumentAssignmentsWriteRepository } from "../../repository/incoming-document-assignment-repository/incoming-document-assignment.write.repository";
+import { IncomingDocumentsReadRepository } from "../../repository/incoming-document-repository/active/incoming-document.read.repository";
 import { IncomingDocumentRoutingRepository } from "../../repository/incoming-document-routing-repository";
 import { AssignmentCounterService } from "../../services/assignment-counter.service";
 import { IncomingDocumentActivityService } from "../../services/incoming-document-activity.service";
@@ -27,6 +31,12 @@ export class CompleteIncomingDocumentAssignmentHandler
 
     private readonly activityService: IncomingDocumentActivityService,
     private readonly divisionService: DivisionService,
+
+    private readonly incomingRepository: IncomingDocumentsReadRepository,
+    private readonly documentFile: DocumentFileService,
+
+    private readonly adminNotification: AdminNotificationService,
+    private readonly divisionNotification: DivisionNotificationService,
   ) {}
 
   async execute(command: CompleteIncomingDocumentAssignmentCommand): Promise<void> {
@@ -63,6 +73,26 @@ export class CompleteIncomingDocumentAssignmentHandler
         );
       }
 
+      const incomingDocument = await this.incomingRepository.findById(
+        assignment.incoming_document_id,
+        manager,
+      );
+
+      if (!incomingDocument)
+        throw new NotFoundException(
+          "We could not find the incoming document. It may have been moved or deleted.",
+        );
+
+      const documentFile = await this.documentFile.findById(
+        incomingDocument.document_file_id,
+      );
+
+      if (!documentFile.code) {
+        throw new NotFoundException(
+          "This incoming document is missing a tracking code and cannot be processed.",
+        );
+      }
+
       if (
         ![AssignmentStatus.PENDING, AssignmentStatus.ONGOING].includes(assignment.status)
       ) {
@@ -89,7 +119,37 @@ export class CompleteIncomingDocumentAssignmentHandler
       let division: DivisionEntity | undefined;
       if (assignment.office_type === OfficeType.DIVISION && assignment.division_id) {
         division = await this.divisionService.findById(assignment.division_id);
+
+        const notificationPayload = {
+          assignmentId: assignment.id,
+          divisionId: division.id,
+          divisionName: division.division_name,
+          documentId: incomingDocument.id,
+          subject: incomingDocument.subject,
+          actorId: userId,
+        };
+
+        await this.adminNotification.notifyDivisionAssignmentActionSubmitted(
+          notificationPayload,
+          manager,
+        );
+
+        await this.divisionNotification.notifyMainOfficeAssignmentActionSubmitted(
+          notificationPayload,
+          manager,
+        );
       }
+
+      await this.adminNotification.notifyMainOfficeAssignmentActionSubmitted(
+        {
+          documentId: incomingDocument.id,
+          assignmentId: assignmentId,
+          documentCode: documentFile.code,
+          subject: incomingDocument.subject,
+          actorId: userId,
+        },
+        manager,
+      );
 
       await this.activityService.assignmentActionTaken(manager, {
         incomingDocumentId: assignment.incoming_document_id,

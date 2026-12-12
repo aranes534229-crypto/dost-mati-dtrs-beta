@@ -16,6 +16,9 @@ export function useArchiveIncomingDocument() {
         queryClient.invalidateQueries({
           queryKey: ["archived-incoming-documents"],
         }),
+        queryClient.invalidateQueries({
+          queryKey: ["document-audits"],
+        }),
       ]);
 
       toast.success("Incoming document archived successfully.");

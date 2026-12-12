@@ -8,8 +8,10 @@ import {
   ParseUUIDPipe,
   Patch,
   Query,
+  Req,
 } from "@nestjs/common";
 import { CommandBus, QueryBus } from "@nestjs/cqrs";
+import type { AuthenticatedRequest } from "../../../../auth/authentication/types/authenticated-request";
 import { Roles } from "../../../../auth/authorization/decorator/roles.decorator";
 import { Role } from "../../../../auth/authorization/enum/roles.enum";
 import { DeleteIncomingDocumentCommand } from "../command/delete-incoming-document/delete-incoming-document.command";
@@ -44,7 +46,10 @@ export class ArchivedIncomingController {
   @Delete(":id")
   @HttpCode(HttpStatus.NO_CONTENT)
   @Roles(Role.Admin, Role.SuperAdmin)
-  async delete(@Param("id", ParseUUIDPipe) id: string): Promise<void> {
-    await this.commandBus.execute(new DeleteIncomingDocumentCommand(id));
+  async delete(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<void> {
+    await this.commandBus.execute(new DeleteIncomingDocumentCommand(id, req.user.id));
   }
 }

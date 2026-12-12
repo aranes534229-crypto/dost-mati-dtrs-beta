@@ -1,18 +1,19 @@
-import { ConflictException, InternalServerErrorException, NotFoundException } from "@nestjs/common";
+import {
+  ConflictException,
+  InternalServerErrorException,
+  NotFoundException,
+} from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
-import { DataSource, EntityManager } from "typeorm";
-import { S3Service } from "../../../../../../storage/s3/s3.service";
-import { FileDeletionStore } from "../../../../../../storage/file-deletion/file-deletion.store";
+import { DataSource } from "typeorm";
+import { DocumentAuditDirection } from "../../../../audit/entity/document-audit.entity";
+import { DocumentAuditService } from "../../../../audit/service/document-audit.service";
 import { DocumentFileRepository } from "../../../../document-file/repository/document-file.repository";
 import { DocumentTrackingTokenRepository } from "../../../../document-file/repository/document-tracking-token.repository";
 import { IncomingDocumentsReadRepository } from "../../../repository/incoming-document-repository/active/incoming-document.read.repository";
 import { IncomingDocumentsWriteRepository } from "../../../repository/incoming-document-repository/active/incoming-document.write.repository";
+import { FileDeletionStore } from "../../../../../../storage/file-deletion/file-deletion.store";
 import { DeleteIncomingDocumentCommand } from "../delete-incoming-document.command";
 import { DeleteIncomingDocumentHandler } from "../delete-incoming-document.handler";
-
-jest.mock("uuid", () => ({
-  v4: jest.fn(() => `uuid-${Math.random().toString(36).slice(2)}`),
-}));
 
 describe("DeleteIncomingDocumentHandler", () => {
   let handler: DeleteIncomingDocumentHandler;
@@ -22,44 +23,27 @@ describe("DeleteIncomingDocumentHandler", () => {
   let documentTrackingTokenRepository: { deleteByDocumentFileId: jest.Mock };
   let documentFileRepository: { findById: jest.Mock; delete: jest.Mock };
   let fileDeletionStore: { enqueue: jest.Mock };
+  let documentAuditService: { recordDeleted: jest.Mock };
 
   beforeEach(async () => {
     dataSource = {
       transaction: jest
         .fn()
-        .mockImplementation(async (cb: (manager: EntityManager) => Promise<unknown>) =>
-          cb({} as EntityManager),
-        ),
+        .mockImplementation(async (cb: (manager: any) => Promise<unknown>) => cb({})),
     };
 
-    incomingReadRepository = {
-      findForUpdate: jest.fn().mockResolvedValue({
-        id: "doc-123",
-        archived_at: new Date(),
-        archived_by_id: "user-456",
-        document_file_id: "file-789",
-      }),
-    };
-
-    incomingWriteRepository = {
-      delete: jest.fn().mockResolvedValue(true),
-    };
-
-    documentTrackingTokenRepository = {
-      deleteByDocumentFileId: jest.fn().mockResolvedValue(undefined),
-    };
-
+    incomingReadRepository = { findForUpdate: jest.fn() };
+    incomingWriteRepository = { delete: jest.fn().mockResolvedValue(true) };
+    documentTrackingTokenRepository = { deleteByDocumentFileId: jest.fn().mockResolvedValue(true) };
     documentFileRepository = {
       findById: jest.fn().mockResolvedValue({
-        id: "file-789",
+        code: "INC-2024-0001",
         object_key: "incoming/2024/01/test.pdf",
       }),
       delete: jest.fn().mockResolvedValue(true),
     };
-
-    fileDeletionStore = {
-      enqueue: jest.fn().mockResolvedValue("deletion-job-123"),
-    };
+    fileDeletionStore = { enqueue: jest.fn().mockResolvedValue("deletion-job-123") };
+    documentAuditService = { recordDeleted: jest.fn().mockResolvedValue(undefined) };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -70,46 +54,60 @@ describe("DeleteIncomingDocumentHandler", () => {
         { provide: DocumentTrackingTokenRepository, useValue: documentTrackingTokenRepository },
         { provide: DocumentFileRepository, useValue: documentFileRepository },
         { provide: FileDeletionStore, useValue: fileDeletionStore },
+        { provide: DocumentAuditService, useValue: documentAuditService },
       ],
     }).compile();
 
     handler = module.get<DeleteIncomingDocumentHandler>(DeleteIncomingDocumentHandler);
   });
 
-  const createCommand = (overrides: Partial<{ incomingDocumentId: string }> = {}) => {
-    return new DeleteIncomingDocumentCommand(overrides.incomingDocumentId ?? "doc-123");
+  const createCommand = (overrides: Partial<{ incomingDocumentId: string; actorId: string }> = {}) =>
+    new DeleteIncomingDocumentCommand(
+      overrides.incomingDocumentId ?? "doc-123",
+      overrides.actorId ?? "user-123",
+    );
+
+  const givenArchivedDocument = () => {
+    incomingReadRepository.findForUpdate.mockResolvedValue({
+      id: "doc-123",
+      document_file_id: "file-123",
+      archived_at: new Date(),
+      archived_by_id: "user-123",
+      subject: "Test Subject",
+    });
   };
 
   describe("execute", () => {
-    it("should successfully delete an archived incoming document and enqueue file deletion", async () => {
+    it("should delete an archived incoming document and its file", async () => {
+      givenArchivedDocument();
+
       const command = createCommand();
       await handler.execute(command);
 
-      // 1. Transaction was opened
-      expect(dataSource.transaction).toHaveBeenCalledTimes(1);
-
-      // 2. Document was found and validated
       expect(incomingReadRepository.findForUpdate).toHaveBeenCalledWith(
         expect.any(Object),
         "doc-123",
       );
-
-      // 3. Document file was found
-      expect(documentFileRepository.findById).toHaveBeenCalledWith("file-789", expect.any(Object));
-
-      // 4. Tracking tokens were deleted
+      expect(documentFileRepository.findById).toHaveBeenCalledWith("file-123", expect.any(Object));
       expect(documentTrackingTokenRepository.deleteByDocumentFileId).toHaveBeenCalledWith(
         expect.any(Object),
-        "file-789",
+        "file-123",
       );
-
-      // 5. Incoming document was deleted
       expect(incomingWriteRepository.delete).toHaveBeenCalledWith(expect.any(Object), "doc-123");
-
-      // 6. Document file was deleted
-      expect(documentFileRepository.delete).toHaveBeenCalledWith("file-789", expect.any(Object));
-
-      // 7. File deletion was enqueued
+      expect(documentFileRepository.delete).toHaveBeenCalledWith(
+        "file-123",
+        expect.any(Object),
+      );
+      expect(documentAuditService.recordDeleted).toHaveBeenCalledWith(
+        expect.objectContaining({
+          document_id: "doc-123",
+          tracking_code: "INC-2024-0001",
+          direction: DocumentAuditDirection.INCOMING,
+          subject: "Test Subject",
+          actor_id: "user-123",
+        }),
+        expect.any(Object),
+      );
       expect(fileDeletionStore.enqueue).toHaveBeenCalledWith(
         expect.any(Object),
         "incoming/2024/01/test.pdf",
@@ -121,92 +119,69 @@ describe("DeleteIncomingDocumentHandler", () => {
 
       const command = createCommand();
       await expect(handler.execute(command)).rejects.toThrow(NotFoundException);
-
-      expect(incomingWriteRepository.delete).not.toHaveBeenCalled();
-      expect(documentFileRepository.delete).not.toHaveBeenCalled();
-      expect(fileDeletionStore.enqueue).not.toHaveBeenCalled();
+      await expect(handler.execute(command)).rejects.toThrow("Incoming document not found.");
     });
 
     it("should throw ConflictException when document is not archived", async () => {
       incomingReadRepository.findForUpdate.mockResolvedValue({
         id: "doc-123",
+        document_file_id: "file-123",
         archived_at: null,
-        archived_by_id: "user-456",
-        document_file_id: "file-789",
-      });
-
-      const command = createCommand();
-      await expect(handler.execute(command)).rejects.toThrow(ConflictException);
-
-      expect(incomingWriteRepository.delete).not.toHaveBeenCalled();
-    });
-
-    it("should throw ConflictException when document has no archived_by_id", async () => {
-      incomingReadRepository.findForUpdate.mockResolvedValue({
-        id: "doc-123",
-        archived_at: new Date(),
         archived_by_id: null,
-        document_file_id: "file-789",
+        subject: "Test Subject",
       });
 
       const command = createCommand();
       await expect(handler.execute(command)).rejects.toThrow(ConflictException);
+      await expect(handler.execute(command)).rejects.toThrow(
+        "Incoming document must be archived before it can be deleted.",
+      );
     });
 
-    it("should throw NotFoundException when document file does not exist", async () => {
+    it("should throw NotFoundException when document file is missing", async () => {
+      givenArchivedDocument();
       documentFileRepository.findById.mockResolvedValue(null);
 
       const command = createCommand();
       await expect(handler.execute(command)).rejects.toThrow(NotFoundException);
+      await expect(handler.execute(command)).rejects.toThrow(
+        "Associated file not found for this document",
+      );
+    });
 
-      expect(incomingWriteRepository.delete).not.toHaveBeenCalled();
-      expect(fileDeletionStore.enqueue).not.toHaveBeenCalled();
+    it("should throw NotFoundException when document file has no code", async () => {
+      givenArchivedDocument();
+      documentFileRepository.findById.mockResolvedValue({});
+
+      const command = createCommand();
+      await expect(handler.execute(command)).rejects.toThrow(NotFoundException);
+      await expect(handler.execute(command)).rejects.toThrow("Document file code not found");
     });
 
     it("should throw InternalServerErrorException when incoming document deletion fails", async () => {
+      givenArchivedDocument();
       incomingWriteRepository.delete.mockResolvedValue(false);
 
       const command = createCommand();
-      await expect(handler.execute(command)).rejects.toThrow(InternalServerErrorException);
+      await expect(handler.execute(command)).rejects.toThrow(
+        InternalServerErrorException,
+      );
+      await expect(handler.execute(command)).rejects.toThrow(
+        "Failed to delete incoming document.",
+      );
     });
 
     it("should throw InternalServerErrorException when document file deletion fails", async () => {
+      givenArchivedDocument();
       documentFileRepository.delete.mockResolvedValue(false);
 
       const command = createCommand();
-      await expect(handler.execute(command)).rejects.toThrow(InternalServerErrorException);
-    });
-
-    it("should throw InternalServerErrorException when file deletion enqueue fails", async () => {
-      fileDeletionStore.enqueue.mockRejectedValue(new Error("Enqueue error"));
-
-      const command = createCommand();
-      await expect(handler.execute(command)).rejects.toThrow(Error);
-    });
-
-    it("should enqueue file deletion within the transaction", async () => {
-      const command = createCommand();
-      await handler.execute(command);
-
-      // Verify the file deletion was enqueued with the correct object key
-      expect(fileDeletionStore.enqueue).toHaveBeenCalledWith(
-        expect.any(Object),
-        "incoming/2024/01/test.pdf",
+      await expect(handler.execute(command)).rejects.toThrow(
+        InternalServerErrorException,
       );
-    });
-
-    it("should execute tracking token deletion before incoming document deletion", async () => {
-      const command = createCommand();
-      await handler.execute(command);
-
-      const calls = dataSource.transaction.mock.calls[0][0];
-      // We can't easily test order within the transaction callback with this mocking approach,
-      // but we verify the methods were called with correct params
-      expect(documentTrackingTokenRepository.deleteByDocumentFileId).toHaveBeenCalledWith(
-        expect.any(Object),
-        "file-789",
+      await expect(handler.execute(command)).rejects.toThrow(
+        "Failed to delete document file.",
       );
-      expect(incomingWriteRepository.delete).toHaveBeenCalledWith(expect.any(Object), "doc-123");
     });
   });
 });

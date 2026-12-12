@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { DataSource, EntityManager, QueryFailedError } from "typeorm";
 import { PaginatedResponse } from "../../../common/pagination/paginated-response";
+import { UserNotificationService } from "../../notification/services/user-notification.service";
 import { FindUserManagementPermissionsQueryDto } from "../dto/client/find-user-management-permission-dto";
 import { SetUserManagementPermissionDto } from "../dto/client/set-user-management-permission-dto";
 import {
@@ -17,6 +18,7 @@ export class UserPermissionService {
     private readonly dataSource: DataSource,
     private readonly userPermissionRepository: UserPermissionsRepository,
     private readonly userManagementPermissionRepository: UserManagementPermissionRepository,
+    private readonly notificationService: UserNotificationService,
   ) {}
 
   private toDto<T>(
@@ -60,6 +62,7 @@ export class UserPermissionService {
   async setUserManagementPermission(
     userId: string,
     dto: SetUserManagementPermissionDto,
+    actorId: string,
   ): Promise<void> {
     this.validateManagementPermissions(dto);
     await this.dataSource.transaction(async (manager) => {
@@ -82,6 +85,11 @@ export class UserPermissionService {
           user_permission_id: userPermission.id,
           ...dto,
         },
+        manager,
+      );
+
+      await this.notificationService.notifyUserAccessControlChanged(
+        { receiverId: userId, actorId },
         manager,
       );
     });

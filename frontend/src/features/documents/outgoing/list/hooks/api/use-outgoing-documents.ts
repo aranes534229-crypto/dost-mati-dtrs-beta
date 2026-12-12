@@ -1,4 +1,4 @@
-import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { outgoingDocumentService } from "../../../service/outgoing-document.service";
 import type { FindOutgoingDocumentsParams } from "../../types/outgoing-document.type";
 
@@ -18,6 +18,5 @@ export function useOutgoingDocuments(filters: OutgoingDocumentFilters) {
       }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-    placeholderData: keepPreviousData,
   });
 }

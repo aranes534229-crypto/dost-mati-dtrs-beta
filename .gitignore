@@ -10,3 +10,4 @@ backend/.env.save
 
 # Database dumps — never commit sensitive SQL backups
 *.sql
+MISSING_TESTS.md

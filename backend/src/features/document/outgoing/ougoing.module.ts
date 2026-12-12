@@ -4,6 +4,7 @@ import { OutgoingDocumentNotificationHandler } from "../../../common/event-handl
 import { OutgoingDocumentAuditHandler } from "../../../common/event-handlers/outgoing-document-audit.handler";
 import { FileDeletionModule } from "../../../storage/file-deletion/file-deletion.module";
 import { StorageModule } from "../../../storage/storage.module";
+import { NotificationModule } from "../../notification/notification.module";
 import { DocumentAuditModule } from "../audit/document-audit.module";
 import { DocumentFileModule } from "../document-file/document-file.module";
 import { ArchiveOutgoingDocumentHandler } from "./commands/archive-outgoing-document/archive-outgoing-document.handler";
@@ -29,6 +30,7 @@ import { OutgoingDocumentWriteRepository } from "./repository/outgoing-documents
     StorageModule,
     DocumentAuditModule,
     FileDeletionModule,
+    NotificationModule,
   ],
   controllers: [OutgoingDocumentController, ArchivedOutgoingDocumentController],
   providers: [

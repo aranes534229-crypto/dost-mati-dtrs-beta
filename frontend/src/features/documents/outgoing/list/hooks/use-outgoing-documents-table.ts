@@ -56,7 +56,6 @@ export function useOutgoingDocumentsTable() {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-    isPlaceholderData,
   } = useOutgoingDocuments(filters);
 
   const documents = useMemo<OutgoingDocumentRow[]>(
@@ -72,10 +71,9 @@ export function useOutgoingDocumentsTable() {
     dateField !== DEFAULT_DATE_FIELD ||
     sort !== DEFAULT_SORT;
 
-  // Don't paginate off placeholder data: its cursor belongs to the previous filters.
   const loadMore = useCallback(() => {
-    if (hasNextPage && !isFetchingNextPage && !isPlaceholderData) fetchNextPage();
-  }, [hasNextPage, isFetchingNextPage, isPlaceholderData, fetchNextPage]);
+    if (hasNextPage && !isFetchingNextPage) fetchNextPage();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   // Mobile cards and the desktop table are two distinct scroll containers,
   // each needs its own IntersectionObserver + root.

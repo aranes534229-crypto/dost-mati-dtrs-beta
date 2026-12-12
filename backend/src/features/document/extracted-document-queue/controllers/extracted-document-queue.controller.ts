@@ -104,10 +104,12 @@ export class ExtractionQueueController {
   invalidate(
     @Param("id", ParseUUIDPipe) id: string,
     @Body() dto: InvalidateExtractedDocumentQueueDto,
+    @Req() req: AuthenticatedRequest,
   ) {
     return this.invalidateQueue.execute({
       queueId: id,
       response: dto.response,
+      actorId: req.user.id,
     });
   }
 

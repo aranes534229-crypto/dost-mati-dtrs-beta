@@ -6,6 +6,8 @@ import {
 } from "@nestjs/common";
 import { CommandHandler, ICommandHandler } from "@nestjs/cqrs";
 import { DataSource } from "typeorm";
+import { AdminNotificationService } from "../../../../notification/services/admin-notification.service";
+import { DocumentFileService } from "../../../document-file/service/document-file.service";
 import {
   OutgoingDocumentEntity,
   OutgoingDocumentStatus,
@@ -23,10 +25,12 @@ export class UpdateOutgoingDocumentStatusHandler
     private readonly dataSource: DataSource,
     private readonly outgoingDocumentWriteRepository: OutgoingDocumentWriteRepository,
     private readonly outgoingDocumenrReadRepository: OutgoingDocumentReadRepository,
+    private readonly notification: AdminNotificationService,
+    private readonly documentFile: DocumentFileService,
   ) {}
 
   async execute(command: UpdateOutgoingDocumentStatusCommand): Promise<void> {
-    const { id, status, received_by, date_received } = command;
+    const { id, status, received_by, date_received, changedBy } = command;
 
     await this.dataSource.transaction(async (manager) => {
       const outgoingDocument = await this.outgoingDocumenrReadRepository.findForUpdate(
@@ -39,6 +43,23 @@ export class UpdateOutgoingDocumentStatusHandler
       }
 
       this.validateStatusTransition(outgoingDocument.status, status);
+
+      const documentFile = await this.documentFile.findById(
+        outgoingDocument.document_file_id,
+        manager,
+      );
+
+      if (!documentFile) {
+        throw new NotFoundException(
+          "We could not find the incoming document. It may have been moved or deleted.",
+        );
+      }
+
+      if (!documentFile.code) {
+        throw new NotFoundException(
+          "This incoming document is missing a tracking code and cannot be processed.",
+        );
+      }
 
       const partialEntity: Partial<OutgoingDocumentEntity> = {
         status,
@@ -70,6 +91,18 @@ export class UpdateOutgoingDocumentStatusHandler
       if (!updated) {
         throw new ConflictException("Outgoing document could not be updated.");
       }
+
+      await this.notification.notifyOutgoingStatusChanged(
+        {
+          previousStatus: outgoingDocument.status,
+          newStatus: status,
+          documentId: outgoingDocument.id,
+          documentCode: documentFile.code,
+          subject: outgoingDocument.subject,
+          actorId: changedBy,
+        },
+        manager,
+      );
     });
   }
 

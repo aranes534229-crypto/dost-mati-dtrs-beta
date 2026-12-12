@@ -2,6 +2,7 @@ import type { Roles, User } from "../context/currentUser/curr-user.type";
 import { UserManagementPermissionEnum } from "../features/auth/authorization/enum/user-management-permission";
 import { hasUserManagementPermission } from "../features/auth/authorization/helpers/has-user-management-permission";
 import {
+  AccessControlIcon,
   AdministrationIcon,
   ArchiveIcon,
   AssignedDocumentsIcon,
@@ -10,8 +11,6 @@ import {
   GridIcon,
   Intake,
   Notification,
-  SettingIcon,
-  SystemLogsIcon,
   Tracking,
   Upload,
 } from "../icons";
@@ -35,15 +34,9 @@ export interface NavSubItem {
 // Super Admin
 const SUPER_ADMIN_ROUTES: NavItem[] = [
   {
-    name: "Logs",
-    path: "/activities",
-    icon: <SystemLogsIcon />,
-    roles: [1],
-  },
-  {
-    name: "Setting",
-    path: "/Seting",
-    icon: <SettingIcon />,
+    name: "Access",
+    path: "/access",
+    icon: <AccessControlIcon />, // swap for a dedicated icon (e.g. lock/shield) if you have one
     roles: [1],
   },
 ];
@@ -59,7 +52,7 @@ const SUPER_ADMIN_DOCUMENT_ROUTES: NavItem[] = [
       { name: "Extracted", path: "/extracted-queues", roles: [1] },
       { name: "Incoming", path: "/incoming", roles: [1] },
       { name: "Outgoing", path: "/outgoing", roles: [1] },
-      { name: "Audit", path: "/document-audit", roles: [1] },
+      { name: "Audit", path: "/document-audit", roles: [1, 2] },
     ],
   },
 ];
@@ -82,7 +75,6 @@ const ADMIN_DOCUMENT_ROUTES: NavItem[] = [
     subItems: [
       { name: "Incoming", path: "/incoming", roles: [2] },
       { name: "Outgoing", path: "/outgoing", roles: [2] },
-      { name: "Stale", path: "/admin/stale-documents", roles: [2] },
       { name: "Audit", path: "/document-audit", roles: [2] },
     ],
   },
@@ -187,11 +179,6 @@ export const OTHERS_NAV_ITEMS: NavItem[] = [
         roles: [1, 2],
         hasPermission: (user) =>
           hasUserManagementPermission(user, UserManagementPermissionEnum.View),
-      },
-      {
-        name: "Access",
-        path: "/access",
-        roles: [1],
       },
     ],
   },

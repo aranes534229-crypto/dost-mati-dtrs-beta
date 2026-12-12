@@ -1,8 +1,11 @@
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { CommandHandler, ICommandHandler } from "@nestjs/cqrs";
 import { DataSource, EntityManager } from "typeorm";
+import { AdminNotificationService } from "../../../../notification/services/admin-notification.service";
+import { DivisionNotificationService } from "../../../../notification/services/division-notification.service";
 import { DivisionEntity } from "../../../../user/entities/division.entity";
 import { DivisionService } from "../../../../user/service/division.service";
+import { DocumentFileService } from "../../../document-file/service/document-file.service";
 import {
   IncomingDocumentAssignmentEntity,
   OfficeType,
@@ -27,6 +30,9 @@ export class CreateIncomingDocumentAssignmentsHandler
     private readonly counterService: AssignmentCounterService,
     private readonly incomingActivity: IncomingDocumentActivityService,
     private readonly divisionService: DivisionService,
+    private readonly documentFile: DocumentFileService,
+    private readonly adminNotification: AdminNotificationService,
+    private readonly divisionNotification: DivisionNotificationService,
   ) {}
 
   async execute(command: CreateIncomingDocumentAssignmentsCommand): Promise<void> {
@@ -34,6 +40,28 @@ export class CreateIncomingDocumentAssignmentsHandler
 
     await this.dataSource.transaction(async (manager) => {
       await this.validateIncomingDocument(incomingDocumentId, manager);
+      const incomingDocument = await this.incomingReadRepository.findForUpdate(
+        manager,
+        incomingDocumentId,
+      );
+
+      if (!incomingDocument) throw new NotFoundException("Document does not exist");
+
+      const documentFile = await this.documentFile.findById(
+        incomingDocument.document_file_id,
+      );
+
+      if (!documentFile) {
+        throw new NotFoundException(
+          "We could not find the incoming document. It may have been moved or deleted.",
+        );
+      }
+
+      if (!documentFile.code) {
+        throw new NotFoundException(
+          "This incoming document is missing a tracking code and cannot be processed.",
+        );
+      }
 
       const context = await this.resolveAssignmentContext(
         incomingDocumentId,
@@ -59,10 +87,37 @@ export class CreateIncomingDocumentAssignmentsHandler
         assignmentsToCreate,
       );
 
+      const assignmentIds = createdAssignments.map((ass) => ass.id);
+
       const assignmentType = assignmentsToCreate[0].office_type;
       let division: DivisionEntity | undefined;
-      if (assignmentType === OfficeType.DIVISION && context.divisionId)
+      if (assignmentType === OfficeType.DIVISION && context.divisionId) {
         division = await this.divisionService.findById(context.divisionId);
+
+        await this.divisionNotification.notifyDivisionAssignmentCreated(
+          {
+            divisionId: context.divisionId,
+            divisionName: division.division_name,
+            assignmentIds: assignmentIds,
+            documentId: incomingDocument.id,
+            documentCode: documentFile.code,
+            subject: incomingDocument.subject,
+            actorId: createdById,
+          },
+          manager,
+        );
+      }
+
+      await this.adminNotification.notifyMainOfficeAssignmentCreated(
+        {
+          assignmentIds,
+          documentId: incomingDocument.id,
+          documentCode: documentFile.code,
+          subject: incomingDocument.subject,
+          actorId: createdById,
+        },
+        manager,
+      );
 
       await this.incomingActivity.assignmentCreated(
         manager,

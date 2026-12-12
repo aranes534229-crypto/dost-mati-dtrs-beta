@@ -13,6 +13,7 @@ import DivisionDashboard from "../features/dashboards/division/components/Divisi
 import SuperAdminDashboard from "../features/dashboards/super-admin/components/SuperAdminDashboard";
 import DisabledUsersPage from "../features/disabled-user-management/components/DisabledUsersPage";
 import DivisionManagementPage from "../features/divisions/components/DivisionManagementPage";
+import DocumentAuditsPage from "../features/documents/audit/components/DocumentAuditPage";
 import ExtractedQueuePage from "../features/documents/extracted-queue/queue-list/ExtractedQueuePage";
 import ExtractedQueueReviewPage from "../features/documents/extracted-queue/review/ExtraxtedQueueReviewPage";
 import MyUploadedDocumentsPage from "../features/documents/extracted-queue-receiver/list-components/MyUploadedDocumentsPage";
@@ -28,14 +29,12 @@ import PublicTrackingPage from "../features/documents/incoming/public-tracking/c
 import ArchivedOutgoingDocumentsPage from "../features/documents/outgoing/archived/components/ArchivedOutgoingDocumentsPage";
 import OutgoingDocumentDetailsPage from "../features/documents/outgoing/details-page/components/OutgoingDocumentDetailsPage";
 import OutgoingDocumentsPage from "../features/documents/outgoing/list/components/OutgoingDocumentPage";
+import NotificationPage from "../features/notifications/notification-feed/components/NotificationPage";
 import UserManagementPage from "../features/user-management/components/UserManagementPage";
 import AppLayout from "../layout/AppLayout";
 import ReceiverDashboard from "../pages/Dashboard/ReceiverDashboard";
-import StaleDocumentsPage from "../pages/Dashboard/StaleDocumentsPage";
 import InvalidDocumentPage from "../pages/document/InvalidDocumentPage";
-import InvalidDocumentsPage from "../pages/document/InvalidDocumentsPage";
 import SystemLogsPage from "../pages/Logs/SystemLogsPage";
-import NotificationPage from "../pages/notification/NotificationPage";
 import NotFound from "../pages/OtherPage/NotFound";
 import Unauthorized from "../pages/OtherPage/Unauthorized";
 import { DashboardRedirect, UploadRedirect } from "./Redirect";
@@ -120,10 +119,10 @@ const ADMINISTRATION_ROUTES: RouteType[] = [
   },
 
   {
-    path: "/upload-invalid",
+    path: "/document-audit",
     element: (
       <RoleRoute allowedRoles={[1, 2]}>
-        <InvalidDocumentsPage />
+        <DocumentAuditsPage />
       </RoleRoute>
     ),
   },
@@ -236,14 +235,6 @@ const ADMIN_ROUTES: RouteType[] = [
     element: (
       <RoleRoute allowedRoles={[2]}>
         <AdminDashboard />
-      </RoleRoute>
-    ),
-  },
-  {
-    path: "/admin/stale-documents",
-    element: (
-      <RoleRoute allowedRoles={[2]}>
-        <StaleDocumentsPage />
       </RoleRoute>
     ),
   },

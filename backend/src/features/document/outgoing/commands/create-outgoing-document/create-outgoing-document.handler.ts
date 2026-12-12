@@ -5,6 +5,7 @@ import { FileDeletionJobService } from "../../../../../storage/file-deletion/fil
 import { buildDocumentKey } from "../../../../../storage/s3/buildDocumentKey";
 import { S3Service } from "../../../../../storage/s3/s3.service";
 import { capitalizeWords } from "../../../../../util/capitalizer";
+import { AdminNotificationService } from "../../../../notification/services/admin-notification.service";
 import { DocumentAuditDirection } from "../../../audit/entity/document-audit.entity";
 import { DocumentAuditService } from "../../../audit/service/document-audit.service";
 import { DocumentFileService } from "../../../document-file/service/document-file.service";
@@ -30,6 +31,7 @@ export class CreateOutgoingDocumentHandler
     private readonly documentAudit: DocumentAuditService,
 
     private readonly fileDeletion: FileDeletionJobService,
+    private readonly notification: AdminNotificationService,
   ) {}
 
   async execute(command: CreateOutgoingDocumentCommand) {
@@ -96,6 +98,16 @@ export class CreateOutgoingDocumentHandler
             direction: DocumentAuditDirection.OUTGOING,
             subject: savedDocument.subject,
             actor_id: uploaderId,
+          },
+          manager,
+        );
+
+        await this.notification.notifyOutgoingCreated(
+          {
+            documentId: savedDocument.id,
+            documentCode: code,
+            subject: savedDocument.subject,
+            actorId: uploaderId,
           },
           manager,
         );

@@ -94,11 +94,13 @@ export class OutgoingDocumentController {
   async updateStatus(
     @Param("id", ParseUUIDPipe) id: string,
     @Body() dto: UpdateOutgoingDocumentStatusDto,
+    @Req() req: AuthenticatedRequest,
   ): Promise<void> {
     await this.commandBus.execute(
       new UpdateOutgoingDocumentStatusCommand(
         id,
         dto.status,
+        req.user.id,
         dto.received_by,
         dto.date_received,
       ),

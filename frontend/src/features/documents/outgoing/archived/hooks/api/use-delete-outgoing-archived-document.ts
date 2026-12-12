@@ -9,9 +9,14 @@ export function useDeleteOutgoingArchivedDocument() {
     mutationFn: (id: string) => OutgoingArchivedDocumentService.delete(id),
 
     onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: ["archived-outgoing-documents"],
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["archived-outgoing-documents"],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["document-audits"],
+        }),
+      ]);
 
       toast.success("Outgoing document permanently deleted.");
     },

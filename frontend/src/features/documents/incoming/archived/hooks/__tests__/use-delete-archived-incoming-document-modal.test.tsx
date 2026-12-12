@@ -40,7 +40,7 @@ vi.mock("../../../../../../lib/api-error", () => ({
   getErrorStatus: vi.fn(),
 }));
 
-vi.mock("../hooks/api/use-delete-incoming-document", () => ({
+vi.mock("../api/use-delete-incoming-document", () => ({
   useDeleteIncomingDocument: mockUseDeleteIncomingDocument,
 }));
 
@@ -258,6 +258,8 @@ describe("useDeleteArchivedIncomingDocumentModal", () => {
 
     act(() => {
       result.current.setConfirmText("INC-2024-0001");
+    });
+    act(() => {
       result.current.handleDelete();
     });
 
@@ -288,6 +290,8 @@ describe("useDeleteArchivedIncomingDocumentModal", () => {
 
     act(() => {
       result.current.setConfirmText("INC-2024-0001");
+    });
+    act(() => {
       result.current.handleDelete();
     });
 
@@ -318,6 +322,8 @@ describe("useDeleteArchivedIncomingDocumentModal", () => {
 
     act(() => {
       result.current.setConfirmText("INC-2024-0001");
+    });
+    act(() => {
       result.current.handleDelete();
     });
 
@@ -348,6 +354,8 @@ describe("useDeleteArchivedIncomingDocumentModal", () => {
 
     act(() => {
       result.current.setConfirmText("INC-2024-0001");
+    });
+    act(() => {
       result.current.handleDelete();
     });
 

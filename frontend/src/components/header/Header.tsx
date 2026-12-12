@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import UserDropdown from "../../features/auth/authentication/components/UserDropdown";
+import NotificationDropdown from "../../features/notifications/dropdown/components/NotificationDropdown";
 import { ThemeToggleButton } from "../common/ThemeToggleButton";
-import NotificationDropdown from "./NotificationDropdown";
 
 // Define the interface for the props
 interface HeaderProps {

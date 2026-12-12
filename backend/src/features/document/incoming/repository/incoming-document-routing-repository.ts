@@ -248,6 +248,22 @@ export class IncomingDocumentRoutingRepository {
       .getOne();
   }
 
+  async findAllByIncomingDocumentId(
+    incomingDocumentId: string,
+  ): Promise<IncomingDocumentRoutingEntity[]> {
+    return this.repository.find({
+      where: {
+        incoming_document_id: incomingDocumentId,
+      },
+      relations: {
+        division: true,
+      },
+      order: {
+        routed_at: "ASC",
+      },
+    });
+  }
+
   async findByIncomingDocumentAndDivision(
     incomingDocumentId: string,
     divisionId: string,

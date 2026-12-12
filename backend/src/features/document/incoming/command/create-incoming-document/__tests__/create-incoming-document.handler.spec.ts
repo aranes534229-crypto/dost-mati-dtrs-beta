@@ -7,6 +7,7 @@ import { buildDocumentKey } from "../../../../../../storage/s3/buildDocumentKey"
 import { S3Service } from "../../../../../../storage/s3/s3.service";
 import { capitalizeWords } from "../../../../../../util/capitalizer";
 import { DocumentAuditService } from "../../../../audit/service/document-audit.service";
+import { AdminNotificationService } from "../../../../../notification/services/admin-notification.service";
 import { DocumentFileService } from "../../../../document-file/service/document-file.service";
 import { DocumentTrackingTokenService } from "../../../../document-file/service/document-tracking-token.service";
 import { generateDocumentCode } from "../../../../utils/document-code.util";
@@ -47,6 +48,7 @@ describe("CreateIncomingDocumentHandler", () => {
     recordCreated: jest.Mock;
     recordCreatedFromQueue: jest.Mock;
   };
+  let adminNotificationService: { notifyIncomingCreated: jest.Mock };
 
   beforeEach(async () => {
     dataSource = {
@@ -94,6 +96,7 @@ describe("CreateIncomingDocumentHandler", () => {
       recordCreated: jest.fn().mockResolvedValue(undefined),
       recordCreatedFromQueue: jest.fn().mockResolvedValue(undefined),
     };
+    adminNotificationService = { notifyIncomingCreated: jest.fn().mockResolvedValue(undefined) };
 
     (buildDocumentKey as jest.Mock).mockReturnValue("incoming/2024/01/test-key");
     (generateDocumentCode as jest.Mock).mockReturnValue("INC-2024-0001");
@@ -109,6 +112,7 @@ describe("CreateIncomingDocumentHandler", () => {
         { provide: AssignmentCounterService, useValue: assignmentCounterService },
         { provide: DocumentTrackingTokenService, useValue: trackingService },
         { provide: DocumentAuditService, useValue: documentAuditService },
+        { provide: AdminNotificationService, useValue: adminNotificationService },
         { provide: EventBus, useValue: eventBus },
         { provide: FileDeletionJobService, useValue: fileDeletionService },
       ],

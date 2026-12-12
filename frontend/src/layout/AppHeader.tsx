@@ -1,13 +1,14 @@
 import { useState } from "react";
 
 import { Link } from "react-router";
-import { ThemeToggleButton } from "../components/common/ThemeToggleButton";
-import NotificationDropdown from "../components/header/NotificationDropdown";
 import CompanyLogo from "../components/logo/CompanyLogo";
 import { useUser } from "../context/currentUser/use-user";
 import { useSidebar } from "../context/SidebarContext";
 import UserDropdown from "../features/auth/authentication/components/UserDropdown";
+import NotificationDropdown from "../features/notifications/dropdown/components/NotificationDropdown";
 import { Role } from "../features/user-management/user-role-enum";
+
+// The theme toggle now lives in the sidebar footer (SidebarFooter.tsx).
 
 const AppHeader: React.FC = () => {
   const [isApplicationMenuOpen, setApplicationMenuOpen] = useState(false);
@@ -102,13 +103,12 @@ const AppHeader: React.FC = () => {
           } items-center justify-between w-full gap-3 px-4 py-1 lg:flex shadow-theme-md lg:justify-end lg:px-0 lg:shadow-none`}
         >
           <div className="flex items-center gap-1.5 2xsm:gap-2">
-            <ThemeToggleButton />
             <NotificationDropdown />
           </div>
           {user.currentUser && user.currentUser.role_id !== Role.Division && (
             <Link
               to="/upload"
-              className="hidden lg:inline-flex items-center gap-1.5 rounded-lg bg-secondary px-3 py-1.5 text-xs font-semibold text-white shadow-theme-sm hover:bg-secondary/90 transition-colors"
+              className="hidden lg:inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white shadow-theme-sm transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary dark:bg-secondary dark:hover:bg-secondary/90"
             >
               <svg
                 className="size-4"

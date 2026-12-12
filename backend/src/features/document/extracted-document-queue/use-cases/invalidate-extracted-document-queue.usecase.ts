@@ -1,6 +1,7 @@
 import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { S3Service } from "../../../../storage/s3/s3.service";
+import { UserNotificationService } from "../../../notification/services/user-notification.service";
 import { DocumentFileService } from "../../document-file/service/document-file.service";
 import { ExtractedDocumentQueueStatus } from "../entities/extracted-document-queue.entity";
 import { ExtractedDocumentQueueRepository } from "../repository/extracted-document-queue.repository";
@@ -9,6 +10,7 @@ import { InvalidationResponseRepository } from "../repository/invalidation-respo
 export interface InvalidateExtractedDocumentQueueInput {
   queueId: string;
   response?: string;
+  actorId: string;
 }
 
 @Injectable()
@@ -19,6 +21,7 @@ export class InvalidateExtractedDocumentQueueUseCase {
     private readonly documentFileService: DocumentFileService,
     private readonly invalidationResponseRepository: InvalidationResponseRepository,
     private readonly s3Service: S3Service,
+    private readonly userNotification: UserNotificationService,
   ) {}
 
   async execute(input: InvalidateExtractedDocumentQueueInput) {
@@ -57,6 +60,15 @@ export class InvalidateExtractedDocumentQueueUseCase {
             manager,
           )
         : null;
+
+      await this.userNotification.notifyQueueDocumentInvalidated(
+        {
+          queueDocumentId: input.queueId,
+          receiverId: documentFile.uploader_id ?? "",
+          actorId: input.actorId,
+        },
+        manager,
+      );
 
       return {
         id: queue.id,

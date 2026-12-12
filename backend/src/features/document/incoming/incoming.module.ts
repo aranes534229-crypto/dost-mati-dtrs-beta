@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { FileDeletionModule } from "../../../storage/file-deletion/file-deletion.module";
 import { StorageModule } from "../../../storage/storage.module";
+import { NotificationModule } from "../../notification/notification.module";
 import { UserModule } from "../../user/user.module";
 import { DocumentAuditModule } from "../audit/document-audit.module";
 import { DocumentFileModule } from "../document-file/document-file.module";
@@ -77,6 +78,8 @@ import { IncomingDocumentActivityService } from "./services/incoming-document-ac
     StorageModule,
     ExtractedDocumentQueueModule,
     FileDeletionModule,
+
+    NotificationModule,
   ],
   controllers: [
     IncomingDocumentController,

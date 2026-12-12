@@ -14,6 +14,9 @@ export const useArchiveOutgoingDocument = () => {
         queryClient.invalidateQueries({
           queryKey: ["archived-outgoing-documents"],
         }),
+        queryClient.invalidateQueries({
+          queryKey: ["document-audits"],
+        }),
       ]);
     },
   });

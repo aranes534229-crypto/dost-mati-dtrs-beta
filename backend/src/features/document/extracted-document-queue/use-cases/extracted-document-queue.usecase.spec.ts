@@ -48,6 +48,7 @@ jest.mock("uuid", () => ({
 
 import { FileDeletionJobService } from "../../../../storage/file-deletion/file-deletion.service";
 import { S3Service } from "../../../../storage/s3/s3.service";
+import { AdminNotificationService } from "../../../notification/services/admin-notification.service";
 import { DocumentFileService } from "../../document-file/service/document-file.service";
 import { DocumentTrackingTokenService } from "../../document-file/service/document-tracking-token.service";
 import { ExtractionService } from "../../extraction/extraction.service";
@@ -162,6 +163,10 @@ async function buildUseCase(
     cleanupFailedUpload: jest.fn().mockResolvedValue(undefined),
   };
 
+  const mockAdminNotificationService = {
+    notifyQueueDocumentCreated: jest.fn().mockResolvedValue(undefined),
+  };
+
   const mockS3Service: Partial<S3Service> = {
     upload: jest.fn().mockResolvedValue(undefined),
     delete: opts.s3DeleteShouldFail
@@ -193,6 +198,10 @@ async function buildUseCase(
       { provide: DocumentTrackingTokenService, useValue: mockTrackingTokenService },
       { provide: S3Service, useValue: mockS3Service },
       { provide: FileDeletionJobService, useValue: mockFileDeletionService },
+      {
+        provide: AdminNotificationService,
+        useValue: mockAdminNotificationService,
+      },
     ],
   }).compile();
 
@@ -205,6 +214,7 @@ async function buildUseCase(
     mockExtractedDocumentQueueService,
     mockTrackingTokenService,
     mockFileDeletionService,
+    mockAdminNotificationService,
     mockS3Service,
     mockDataSource,
     mockExtractedFields,

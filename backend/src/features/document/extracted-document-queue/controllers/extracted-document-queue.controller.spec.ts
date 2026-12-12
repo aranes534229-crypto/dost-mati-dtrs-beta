@@ -230,12 +230,14 @@ describe("ExtractionQueueController", () => {
         status: "INVALIDATED",
       } as never);
       const dto = { response: "unreadable" } as InvalidateExtractedDocumentQueueDto;
+      const req = makeReq();
 
-      const result = await controller.invalidate("queue-id-1", dto);
+      const result = await controller.invalidate("queue-id-1", dto, req);
 
       expect(mocks.invalidateQueue.execute).toHaveBeenCalledWith({
         queueId: "queue-id-1",
         response: "unreadable",
+        actorId: "receiver-1",
       });
       expect(result).toEqual({ id: "q1", status: "INVALIDATED" });
     });
@@ -249,12 +251,14 @@ describe("ExtractionQueueController", () => {
         invalidation_response: null,
       } as never);
       const dto = {} as InvalidateExtractedDocumentQueueDto;
+      const req = makeReq();
 
-      await controller.invalidate("queue-id-1", dto);
+      await controller.invalidate("queue-id-1", dto, req);
 
       expect(mocks.invalidateQueue.execute).toHaveBeenCalledWith({
         queueId: "queue-id-1",
         response: undefined,
+        actorId: "receiver-1",
       });
     });
   });

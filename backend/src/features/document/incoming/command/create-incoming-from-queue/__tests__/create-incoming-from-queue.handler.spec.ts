@@ -2,6 +2,8 @@ import { ConflictException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
 import { generateDocumentCode } from "../../../../../document/utils/document-code.util";
+import { AdminNotificationService } from "../../../../../notification/services/admin-notification.service";
+import { UserNotificationService } from "../../../../../notification/services/user-notification.service";
 import { DocumentAuditService } from "../../../../audit/service/document-audit.service";
 import { DocumentFileService } from "../../../../document-file/service/document-file.service";
 import { ExtractedDocumentQueueService } from "../../../../extracted-document-queue/service/extracted-document-queue.service";
@@ -30,6 +32,8 @@ describe("CreateIncomingFromQueueHandler", () => {
   let documentFileService: { updateCode: jest.Mock };
   let counterService: { createIncomingDocumentCount: jest.Mock };
   let documentAuditService: { recordCreatedFromQueue: jest.Mock };
+  let adminNotificationService: { notifyIncomingCreatedFromQueue: jest.Mock };
+  let userNotificationService: { notifyQueueDocumentApproved: jest.Mock };
 
   beforeEach(async () => {
     dataSource = {
@@ -55,6 +59,7 @@ describe("CreateIncomingFromQueueHandler", () => {
       checkDuplicates: jest.fn().mockResolvedValue({ type: "none" }),
     };
     documentFileService = {
+      findById: jest.fn().mockResolvedValue({ code: "INC-2024-0001" }),
       updateCode: jest.fn().mockResolvedValue(undefined),
     };
     counterService = {
@@ -62,6 +67,12 @@ describe("CreateIncomingFromQueueHandler", () => {
     };
     documentAuditService = {
       recordCreatedFromQueue: jest.fn().mockResolvedValue(undefined),
+    };
+    adminNotificationService = {
+      notifyIncomingCreatedFromQueue: jest.fn().mockResolvedValue(undefined),
+    };
+    userNotificationService = {
+      notifyQueueDocumentApproved: jest.fn().mockResolvedValue(undefined),
     };
 
     (generateDocumentCode as jest.Mock).mockReturnValue("INC-2024-0001");
@@ -79,6 +90,8 @@ describe("CreateIncomingFromQueueHandler", () => {
         { provide: DocumentFileService, useValue: documentFileService },
         { provide: AssignmentCounterService, useValue: counterService },
         { provide: DocumentAuditService, useValue: documentAuditService },
+        { provide: AdminNotificationService, useValue: adminNotificationService },
+        { provide: UserNotificationService, useValue: userNotificationService },
       ],
     }).compile();
 

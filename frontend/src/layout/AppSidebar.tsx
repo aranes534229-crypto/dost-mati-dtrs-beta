@@ -6,6 +6,7 @@ import { useSidebar } from "../context/SidebarContext";
 import { useFilteredNav } from "../hooks/useFilteredNav";
 import { useFilteredOthersNav } from "../hooks/useFilteredOthersNav";
 import { ChevronDownIcon, HorizontaLDots } from "../icons";
+import SidebarFooter from "./SidebarFooter";
 
 const AppSidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();
@@ -14,6 +15,8 @@ const AppSidebar: React.FC = () => {
 
   const navItems = useFilteredNav();
   const othersItems = useFilteredOthersNav();
+
+  const showLabels = isExpanded || isHovered || isMobileOpen;
 
   const [openSubmenu, setOpenSubmenu] = useState<{
     type: "main" | "others";
@@ -104,10 +107,8 @@ const AppSidebar: React.FC = () => {
               >
                 {nav.icon}
               </span>
-              {(isExpanded || isHovered || isMobileOpen) && (
-                <span className="menu-item-text text-sm">{nav.name}</span>
-              )}
-              {(isExpanded || isHovered || isMobileOpen) && (
+              {showLabels && <span className="menu-item-text text-sm">{nav.name}</span>}
+              {showLabels && (
                 <ChevronDownIcon
                   className={`ml-auto w-4 h-4 transition-transform duration-200 ${
                     openSubmenu?.type === menuType && openSubmenu?.index === index
@@ -139,13 +140,11 @@ const AppSidebar: React.FC = () => {
                 >
                   {nav.icon}
                 </span>
-                {(isExpanded || isHovered || isMobileOpen) && (
-                  <span className="menu-item-text">{nav.name}</span>
-                )}
+                {showLabels && <span className="menu-item-text">{nav.name}</span>}
               </Link>
             )
           )}
-          {nav.subItems && (isExpanded || isHovered || isMobileOpen) && (
+          {nav.subItems && showLabels && (
             <div
               ref={(el) => {
                 subMenuRefs.current[`${menuType}-${index}`] = el;
@@ -187,7 +186,7 @@ const AppSidebar: React.FC = () => {
       className={`sidebar-nav fixed flex flex-col px-5 left-0
         top-[var(--header-height)] lg:top-0
         h-[calc(100vh-var(--header-height))] lg:h-screen
-        bg-sidebar text-white/80 dark:bg-sidebar dark:border-gray-800
+        bg-sidebar text-white/80 dark:bg-sidebar-dark dark:border-gray-800
         transition-all duration-300 ease-in-out z-50 border-r border-white/10
         ${isExpanded || isMobileOpen ? "w-[220px]" : isHovered ? "w-[220px]" : "w-[70px]"}
         ${isMobileOpen ? "translate-x-0" : "-translate-x-full"}
@@ -195,25 +194,24 @@ const AppSidebar: React.FC = () => {
       onMouseEnter={() => !isExpanded && setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
+      {/* Brand block: spacing only (no divider line) to separate the logo from the navigation */}
       <div
-        className={`py-4 flex items-center gap-2 ${
+        className={`mb-6 flex shrink-0 items-center gap-2 pb-4 pt-5 ${
           !isExpanded && !isHovered ? "lg:justify-center" : "justify-start"
         }`}
       >
         <Link to="/" className="flex items-center gap-2">
-          <CompanyLogo
-            forceLight
-            size={isExpanded || isHovered || isMobileOpen ? 36 : 32}
-            className="flex-shrink-0"
-          />
-          {(isExpanded || isHovered || isMobileOpen) && (
+          <CompanyLogo forceLight size={showLabels ? 36 : 32} className="flex-shrink-0" />
+          {showLabels && (
             <span className="text-white font-semibold text-sm whitespace-nowrap">
               PEO DocTrack
             </span>
           )}
         </Link>
       </div>
-      <div className="flex flex-col overflow-y-auto duration-300 ease-linear no-scrollbar">
+
+      {/* Scrollable navigation: takes the remaining height so the footer sticks to the bottom */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto duration-300 ease-linear no-scrollbar">
         <nav className="mb-6">
           <div className="flex flex-col gap-4">
             <div>
@@ -222,11 +220,7 @@ const AppSidebar: React.FC = () => {
                   !isExpanded && !isHovered ? "lg:justify-center" : "justify-start"
                 }`}
               >
-                {isExpanded || isHovered || isMobileOpen ? (
-                  "Menu"
-                ) : (
-                  <HorizontaLDots className="size-6" />
-                )}
+                {showLabels ? "Menu" : <HorizontaLDots className="size-6" />}
               </h2>
               {renderMenuItems(navItems, "main")}
             </div>
@@ -237,11 +231,7 @@ const AppSidebar: React.FC = () => {
                     !isExpanded && !isHovered ? "lg:justify-center" : "justify-start"
                   }`}
                 >
-                  {isExpanded || isHovered || isMobileOpen ? (
-                    "Others"
-                  ) : (
-                    <HorizontaLDots />
-                  )}
+                  {showLabels ? "Others" : <HorizontaLDots />}
                 </h2>
                 {renderMenuItems(othersItems, "others")}
               </div>
@@ -249,6 +239,9 @@ const AppSidebar: React.FC = () => {
           </div>
         </nav>
       </div>
+
+      {/* Bottom section: date/time, theme toggle, user info, sign out */}
+      <SidebarFooter showLabels={showLabels} />
     </aside>
   );
 };

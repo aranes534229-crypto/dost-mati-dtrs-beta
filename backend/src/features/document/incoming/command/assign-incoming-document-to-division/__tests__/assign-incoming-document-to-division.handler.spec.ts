@@ -1,7 +1,9 @@
 import { ConflictException, NotFoundException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
-import { DataSource, EntityManager, Repository } from "typeorm";
+import { DataSource, EntityManager } from "typeorm";
+import { DivisionNotificationService } from "../../../../../notification/services/division-notification.service";
 import { DivisionService } from "../../../../../user/service/division.service";
+import { DocumentFileService } from "../../../../document-file/service/document-file.service";
 import { IncomingDocumentAssignmentEntity, OfficeType } from "../../../entities/incoming-document-assignment.entity";
 import { AssignmentStatus } from "../../../enums/assignment-status.enum";
 import { IncomingDocumentsReadRepository } from "../../../repository/incoming-document-repository/active/incoming-document.read.repository";
@@ -21,6 +23,8 @@ describe("AssignIncomingDocumentToDivisionHandler", () => {
   let divisionService: { findById: jest.Mock };
   let counterService: { createRoutingCount: jest.Mock; adjustDocumentAssignmentCounts: jest.Mock };
   let incomingActivity: { assignmentCreated: jest.Mock; divisionRouted: jest.Mock };
+  let divisionNotificationService: { notifyDocumentRouted: jest.Mock };
+  let documentFileService: { findById: jest.Mock };
 
   beforeEach(async () => {
     const mockManager = {
@@ -82,6 +86,8 @@ describe("AssignIncomingDocumentToDivisionHandler", () => {
       assignmentCreated: jest.fn().mockResolvedValue(undefined),
       divisionRouted: jest.fn().mockResolvedValue(undefined),
     };
+    divisionNotificationService = { notifyDocumentRouted: jest.fn().mockResolvedValue(undefined) };
+    documentFileService = { findById: jest.fn().mockResolvedValue({ code: "INC-2024-0001" }) };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -93,6 +99,8 @@ describe("AssignIncomingDocumentToDivisionHandler", () => {
         { provide: DivisionService, useValue: divisionService },
         { provide: AssignmentCounterService, useValue: counterService },
         { provide: IncomingDocumentActivityService, useValue: incomingActivity },
+        { provide: DivisionNotificationService, useValue: divisionNotificationService },
+        { provide: DocumentFileService, useValue: documentFileService },
       ],
     }).compile();
 
@@ -120,6 +128,8 @@ describe("AssignIncomingDocumentToDivisionHandler", () => {
   const createMockDocument = () => ({
     id: "doc-123",
     status: "PENDING",
+    document_file_id: "file-123",
+    subject: "Test Subject",
   });
 
   describe("execute", () => {

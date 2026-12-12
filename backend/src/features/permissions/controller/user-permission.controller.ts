@@ -7,7 +7,9 @@ import {
   Param,
   Put,
   Query,
+  Req,
 } from "@nestjs/common";
+import type { AuthenticatedRequest } from "../../../auth/authentication/types/authenticated-request";
 import { Roles } from "../../../auth/authorization/decorator/roles.decorator";
 import { Role } from "../../../auth/authorization/enum/roles.enum";
 import { FindDisabledUsersQueryDto } from "../../user/dto/queries/find-disabled-user-query-dto";
@@ -30,8 +32,9 @@ export class UserPermissionController {
   async setUserManagementPermission(
     @Param("userId") userId: string,
     @Body() dto: SetUserManagementPermissionDto,
+    @Req() req: AuthenticatedRequest,
   ): Promise<void> {
-    await this.service.setUserManagementPermission(userId, dto);
+    await this.service.setUserManagementPermission(userId, dto, req.user.id);
   }
 
   @Delete(":userId/user-management")

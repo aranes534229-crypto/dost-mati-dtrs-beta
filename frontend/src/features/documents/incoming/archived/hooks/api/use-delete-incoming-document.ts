@@ -9,9 +9,14 @@ export function useDeleteIncomingDocument() {
     mutationFn: (id: string) => ArchivedIncomingDocumentService.delete(id),
 
     onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: ["archived-incoming-documents"],
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["archived-incoming-documents"],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["document-audits"],
+        }),
+      ]);
 
       toast.success("Incoming document deleted successfully.");
     },

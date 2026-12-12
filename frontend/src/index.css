@@ -108,6 +108,8 @@ layer(base);
   --color-success: #10b981;
   --color-warning: #f59e0b;
   --color-danger: #ef4444;
+--color-sidebar: #1e293b;
+--color-sidebar-dark: #0f172a;
 
   /* ── Sidebar theme ── */
   --color-sidebar: #1e293b;

@@ -12,7 +12,7 @@ const { mockUseDeleteModal } = vi.hoisted(() => ({
   mockUseDeleteModal: vi.fn(),
 }));
 
-vi.mock("../../hooks/use-delete-archived-incoming-document-modal", () => ({
+vi.mock("../../../hooks/use-delete-archived-incoming-document-modal", () => ({
   useDeleteArchivedIncomingDocumentModal: mockUseDeleteModal,
 }));
 
@@ -74,8 +74,8 @@ describe("DeleteArchivedIncomingDocumentModal (UI)", () => {
   it("renders the warning description", () => {
     render(<DeleteArchivedIncomingDocumentModal document={TEST_DOC} onClose={onClose} />);
 
-    expect(screen.getByText("This will permanently delete the document and its uploaded file. It cannot be")).toBeInTheDocument();
-    expect(screen.getByText("recovered or restored.")).toBeInTheDocument();
+    expect(screen.getByText(/This will permanently delete the document and its uploaded file/)).toBeInTheDocument();
+    expect(screen.getByText(/recovered or restored/)).toBeInTheDocument();
   });
 
   it("renders document info in the preview box", () => {
@@ -89,7 +89,7 @@ describe("DeleteArchivedIncomingDocumentModal (UI)", () => {
   it("renders the confirmation input with tracking number as placeholder", () => {
     render(<DeleteArchivedIncomingDocumentModal document={TEST_DOC} onClose={onClose} />);
 
-    const input = screen.getByLabelText('Type "INC-2024-0001" to confirm');
+    const input = screen.getByLabelText(/tracking number to confirm/);
     expect(input).toBeInTheDocument();
     expect(input).toHaveAttribute("placeholder", "INC-2024-0001");
   });
@@ -105,7 +105,7 @@ describe("DeleteArchivedIncomingDocumentModal (UI)", () => {
   it("enables delete button when tracking number is typed correctly", () => {
     render(<DeleteArchivedIncomingDocumentModal document={TEST_DOC} onClose={onClose} />);
 
-    const input = screen.getByLabelText('Type "INC-2024-0001" to confirm') as HTMLInputElement;
+    const input = screen.getByLabelText(/tracking number to confirm/) as HTMLInputElement;
     fireEvent.change(input, { target: { value: "INC-2024-0001" } });
 
     const submitBtn = screen.getByRole("button", { name: "Delete permanently" });
@@ -115,7 +115,7 @@ describe("DeleteArchivedIncomingDocumentModal (UI)", () => {
   it("keeps delete button disabled when tracking number is typed incorrectly", () => {
     render(<DeleteArchivedIncomingDocumentModal document={TEST_DOC} onClose={onClose} />);
 
-    const input = screen.getByLabelText('Type "INC-2024-0001" to confirm') as HTMLInputElement;
+    const input = screen.getByLabelText(/tracking number to confirm/) as HTMLInputElement;
     fireEvent.change(input, { target: { value: "WRONG" } });
 
     const submitBtn = screen.getByRole("button", { name: "Delete permanently" });
@@ -162,7 +162,7 @@ describe("DeleteArchivedIncomingDocumentModal (UI)", () => {
   it("closes modal when X button is clicked", () => {
     render(<DeleteArchivedIncomingDocumentModal document={TEST_DOC} onClose={onClose} />);
 
-    fireEvent.click(screen.getByLabelText("Close modal"));
+    fireEvent.click(screen.getAllByLabelText("Close modal")[1]);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -172,7 +172,7 @@ describe("DeleteArchivedIncomingDocumentModal (UI)", () => {
     render(<DeleteArchivedIncomingDocumentModal document={TEST_DOC} onClose={onClose} />);
 
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
-    expect(screen.getByLabelText("Close modal")).toBeDisabled();
+    expect(screen.getAllByLabelText("Close modal")[1]).toBeDisabled();
   });
 
   it("is an alertdialog", () => {

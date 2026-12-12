@@ -1,6 +1,9 @@
 import { BadRequestException, ForbiddenException, NotFoundException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
+import { AdminNotificationService } from "../../../../../notification/services/admin-notification.service";
+import { DivisionNotificationService } from "../../../../../notification/services/division-notification.service";
+import { DocumentFileService } from "../../../../document-file/service/document-file.service";
 import { IncomingDocumentStatus } from "../../../entities/incoming-document-entity";
 import { IncomingDocumentsReadRepository } from "../../../repository/incoming-document-repository/active/incoming-document.read.repository";
 import { IncomingDocumentsWriteRepository } from "../../../repository/incoming-document-repository/active/incoming-document.write.repository";
@@ -18,6 +21,9 @@ describe("UpdateIncomingDocumentStatusHandler", () => {
   let statusRepository: { createStatusHistory: jest.Mock };
   let routingRepository: { exists: jest.Mock };
   let incomingDocumentActivityService: { statusUpdated: jest.Mock };
+  let documentFileService: { findById: jest.Mock };
+  let adminNotificationService: { notifyIncomingStatusChanged: jest.Mock };
+  let divisionNotificationService: { notifyDivisionDocumentStatusChanged: jest.Mock };
 
   beforeEach(async () => {
     const mockManager = {
@@ -61,8 +67,13 @@ describe("UpdateIncomingDocumentStatusHandler", () => {
     incomingReadRepository = { findForUpdate: jest.fn() };
     incomingWriteRepository = { update: jest.fn().mockResolvedValue(true) };
     statusRepository = { createStatusHistory: jest.fn().mockResolvedValue(undefined) };
-    routingRepository = { exists: jest.fn().mockResolvedValue(true) };
+    routingRepository = { exists: jest.fn().mockResolvedValue(true), findAllByIncomingDocumentId: jest.fn().mockResolvedValue([]) };
     incomingDocumentActivityService = { statusUpdated: jest.fn().mockResolvedValue(undefined) };
+    documentFileService = { findById: jest.fn().mockResolvedValue({ code: "INC-2024-0001" }) };
+    adminNotificationService = { notifyIncomingStatusChanged: jest.fn().mockResolvedValue(undefined) };
+    divisionNotificationService = {
+      notifyDivisionDocumentStatusChanged: jest.fn().mockResolvedValue(undefined),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -72,7 +83,10 @@ describe("UpdateIncomingDocumentStatusHandler", () => {
         { provide: IncomingDocumentsWriteRepository, useValue: incomingWriteRepository },
         { provide: IncomingDocumentStatusRepository, useValue: statusRepository },
         { provide: IncomingDocumentRoutingRepository, useValue: routingRepository },
+        { provide: DocumentFileService, useValue: documentFileService },
         { provide: IncomingDocumentActivityService, useValue: incomingDocumentActivityService },
+        { provide: AdminNotificationService, useValue: adminNotificationService },
+        { provide: DivisionNotificationService, useValue: divisionNotificationService },
       ],
     }).compile();
 
@@ -100,6 +114,8 @@ describe("UpdateIncomingDocumentStatusHandler", () => {
       incomingReadRepository.findForUpdate.mockResolvedValue({
         id: "doc-123",
         status: IncomingDocumentStatus.PENDING,
+        document_file_id: "file-123",
+        subject: "Test Subject",
       });
 
       const command = createCommand({ statusTo: IncomingDocumentStatus.ONGOING });
@@ -135,6 +151,8 @@ describe("UpdateIncomingDocumentStatusHandler", () => {
       incomingReadRepository.findForUpdate.mockResolvedValue({
         id: "doc-123",
         status: IncomingDocumentStatus.ONGOING,
+        document_file_id: "file-123",
+        subject: "Test Subject",
       });
 
       const command = createCommand({ statusTo: IncomingDocumentStatus.COMPLETE });
@@ -159,6 +177,8 @@ describe("UpdateIncomingDocumentStatusHandler", () => {
       incomingReadRepository.findForUpdate.mockResolvedValue({
         id: "doc-123",
         status: IncomingDocumentStatus.ONGOING,
+        document_file_id: "file-123",
+        subject: "Test Subject",
       });
 
       const command = createCommand({ statusTo: IncomingDocumentStatus.ONGOING });
@@ -170,6 +190,8 @@ describe("UpdateIncomingDocumentStatusHandler", () => {
       incomingReadRepository.findForUpdate.mockResolvedValue({
         id: "doc-123",
         status: IncomingDocumentStatus.COMPLETE,
+        document_file_id: "file-123",
+        subject: "Test Subject",
       });
 
       const command = createCommand({ statusTo: IncomingDocumentStatus.ONGOING, remarks: null });
@@ -184,6 +206,8 @@ describe("UpdateIncomingDocumentStatusHandler", () => {
       incomingReadRepository.findForUpdate.mockResolvedValue({
         id: "doc-123",
         status: IncomingDocumentStatus.COMPLETE,
+        document_file_id: "file-123",
+        subject: "Test Subject",
       });
 
       const command = createCommand({ statusTo: IncomingDocumentStatus.ONGOING, remarks: "Rollback reason" });
@@ -203,6 +227,8 @@ describe("UpdateIncomingDocumentStatusHandler", () => {
       incomingReadRepository.findForUpdate.mockResolvedValue({
         id: "doc-123",
         status: IncomingDocumentStatus.PENDING,
+        document_file_id: "file-123",
+        subject: "Test Subject",
       });
       routingRepository.exists.mockResolvedValue(false);
 
@@ -215,6 +241,8 @@ describe("UpdateIncomingDocumentStatusHandler", () => {
       incomingReadRepository.findForUpdate.mockResolvedValue({
         id: "doc-123",
         status: IncomingDocumentStatus.PENDING,
+        document_file_id: "file-123",
+        subject: "Test Subject",
       });
 
       const command = createCommand({ change_by_division_id: null });
@@ -227,6 +255,8 @@ describe("UpdateIncomingDocumentStatusHandler", () => {
       incomingReadRepository.findForUpdate.mockResolvedValue({
         id: "doc-123",
         status: IncomingDocumentStatus.PENDING,
+        document_file_id: "file-123",
+        subject: "Test Subject",
       });
 
       const command = createCommand({ remarks: "  Updated status  " });
@@ -250,6 +280,8 @@ describe("UpdateIncomingDocumentStatusHandler", () => {
       incomingReadRepository.findForUpdate.mockResolvedValue({
         id: "doc-123",
         status: IncomingDocumentStatus.PENDING,
+        document_file_id: "file-123",
+        subject: "Test Subject",
       });
 
       const command = createCommand({ remarks: "   " });
@@ -265,6 +297,8 @@ describe("UpdateIncomingDocumentStatusHandler", () => {
       incomingReadRepository.findForUpdate.mockResolvedValue({
         id: "doc-123",
         status: IncomingDocumentStatus.PENDING,
+        document_file_id: "file-123",
+        subject: "Test Subject",
       });
 
       const command = createCommand({ statusTo: "INVALID_STATUS" as IncomingDocumentStatus });

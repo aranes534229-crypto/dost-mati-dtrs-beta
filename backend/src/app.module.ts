@@ -20,6 +20,7 @@ import { ExtractedDocumentQueueModule } from "./features/document/extracted-docu
 import { ExtractionModule } from "./features/document/extraction/extraction.module";
 import { IncomingDocumentModule } from "./features/document/incoming/incoming.module";
 import { OutgoingDocumentModule } from "./features/document/outgoing/ougoing.module";
+import { NotificationModule } from "./features/notification/notification.module";
 import { PermissionsModule } from "./features/permissions/permissions.module";
 import { UserModule } from "./features/user/user.module";
 
@@ -71,6 +72,7 @@ import { UserModule } from "./features/user/user.module";
     OutgoingDocumentModule,
 
     DocumentAuditModule,
+    NotificationModule,
   ],
   controllers: [AppController],
   providers: [AppService, TypeOrmIdempotencyStore, IdempotencyCleanupService],
