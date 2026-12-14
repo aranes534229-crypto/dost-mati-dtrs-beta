@@ -63,7 +63,7 @@ export function groupByDay<T extends { createdAt: string }>(
 
   for (const item of items) {
     const date = new Date(item.createdAt);
-    const last = groups.at(-1);
+    const last = groups[groups.length - 1];
 
     if (last && lastDate && isSameLocalDay(date, lastDate)) {
       last.items.push(item);

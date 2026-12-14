@@ -138,7 +138,7 @@ export default function InvalidDocumentsTable() {
 
   const hasFilters = search || filterDateFrom || filterDateTo || statusFilter !== "all";
 
-  const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
+  const apiUrl = import.meta.env.VITE_API_URL;
 
   useEffect(() => {
     async function fetchData() {

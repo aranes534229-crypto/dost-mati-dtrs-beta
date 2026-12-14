@@ -277,7 +277,7 @@ export default function IncomingDocumentsTable() {
       setLoading(true);
       setFetchError(null);
       try {
-        const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
+        const apiUrl = import.meta.env.VITE_API_URL;
         const response = await axios.get<RawIncomingDocument[]>(`${apiUrl}/incoming`);
         if (!cancelled) {
           const mapped = response.data.map((doc) => ({

@@ -24,7 +24,10 @@ interface IncomingAssignmentChangedPayload {
 
 @WebSocketGateway({
   cors: {
-    origin: process.env.FRONTEND_URL ?? "http://localhost:5173",
+    origin: (process.env.FRONTEND_URL || "")
+      .split(",")
+      .map((o) => o.trim())
+      .filter(Boolean),
     credentials: true,
   },
 })

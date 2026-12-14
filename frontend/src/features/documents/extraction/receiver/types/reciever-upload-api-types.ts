@@ -21,7 +21,7 @@ export interface ReceiverUploadRequest {
   file: File;
   chunks: ReceiverChunk[];
   /** Raw client tracking token. The server keeps only its hash, so this is shown once. */
-  trackingToken: string;
+  trackingToken?: string;
 }
 
 export interface ReceiverExtractedField {
@@ -36,4 +36,5 @@ export interface ReceiverExtractedField {
 export interface ReceiverUploadResponse {
   decision: Decision;
   fields: ReceiverExtractedField[];
+  trackingToken: string;
 }

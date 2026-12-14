@@ -139,7 +139,7 @@ export default function MissingFieldsModal({
   const missingCount = record.missingFields.length;
 
   function handleViewDocument() {
-    const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
+    const apiUrl = import.meta.env.VITE_API_URL;
     window.open(`${apiUrl}${record!.fileUrl}`, "_blank", "noopener,noreferrer");
   }
 

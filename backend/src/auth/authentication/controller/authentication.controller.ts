@@ -14,6 +14,7 @@ import { LoginDto } from "../dto/login.dto";
 import { VerifyPasswordDto } from "../dto/verify-password.dto";
 import { LoginThrottlerGuard } from "../guard/login-throttler.guard";
 import { AuthenticationService } from "../service/authentication.service";
+import { authCookieOptions } from "../cookie-options";
 import type { AuthenticatedRequest } from "../types/authenticated-request";
 
 @Controller("authentication")
@@ -28,18 +29,12 @@ export class AuthenticationController {
     const result = await this.authenticationService.login(dto);
 
     res.cookie("refresh_token", result.refresh_token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/authentication",
+      ...authCookieOptions("/authentication"),
       maxAge: result.refresh_token_max_age_ms,
     });
 
     res.cookie("access_token", result.access_token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
+      ...authCookieOptions("/"),
       maxAge: 15 * 60 * 1000,
     });
     return {
@@ -55,18 +50,12 @@ export class AuthenticationController {
     const result = await this.authenticationService.refresh(refreshToken);
 
     res.cookie("access_token", result.access_token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "productzion",
-      sameSite: "lax",
-      path: "/",
+      ...authCookieOptions("/"),
       maxAge: 15 * 60 * 1000,
     });
 
     res.cookie("refresh_token", result.refresh_token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/authentication",
+      ...authCookieOptions("/authentication"),
       maxAge: result.refresh_token_max_age_ms,
     });
 
@@ -94,17 +83,11 @@ export class AuthenticationController {
     await this.authenticationService.logout(refreshToken);
 
     res.clearCookie("refresh_token", {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/authentication",
+      ...authCookieOptions("/authentication"),
     });
 
     res.clearCookie("access_token", {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
+      ...authCookieOptions("/"),
     });
 
     return {

@@ -17,8 +17,12 @@ async function bootstrap() {
   }
 
   app.use(cookieParser());
+  const frontendOrigins = (process.env.FRONTEND_URL || "")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
   app.enableCors({
-    origin: process.env.FRONTEND_URL || "http://localhost:5173",
+    origin: frontendOrigins.length === 1 ? frontendOrigins[0] : frontendOrigins,
     credentials: true,
   });
   app.useGlobalPipes(

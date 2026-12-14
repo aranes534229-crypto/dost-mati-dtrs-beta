@@ -1,8 +1,8 @@
 [
   {
-    "AllowedOrigins": ["https://<CLOUDFRONT_DOMAIN>"],
-    "AllowedMethods": ["GET", "HEAD"],
     "AllowedHeaders": ["*"],
+    "AllowedMethods": ["GET", "HEAD", "PUT", "POST", "DELETE"],
+    "AllowedOrigins": ["https://<VERCEL_FRONTEND_DOMAIN>"],
     "ExposeHeaders": ["ETag"],
     "MaxAgeSeconds": 3000
   }

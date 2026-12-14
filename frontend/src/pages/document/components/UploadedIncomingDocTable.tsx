@@ -150,7 +150,7 @@ export default function UploadedIncomingDocTable() {
       setIsLoading(true);
       setFetchError(null);
       try {
-        const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
+        const apiUrl = import.meta.env.VITE_API_URL;
         const response = await axios.get<QueueApiRecord[]>(`${apiUrl}/upload/queue`);
         if (!cancelled) {
           setRecords(response.data);

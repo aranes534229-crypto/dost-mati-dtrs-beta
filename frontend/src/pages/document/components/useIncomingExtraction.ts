@@ -96,7 +96,7 @@ export const useIncomingExtraction = () => {
     }: SaveParams): Promise<{ success: boolean; message: string }> => {
       setSaving(true);
       try {
-        const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
+        const apiUrl = import.meta.env.VITE_API_URL;
         const response = await axios.post(`${apiUrl}/upload/incomming/save`, {
           queueId,
           documentFileId,
@@ -132,7 +132,7 @@ export const useIncomingExtraction = () => {
     }: SaveInvalidParams): Promise<{ success: boolean; message: string }> => {
       setSaving(true);
       try {
-        const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
+        const apiUrl = import.meta.env.VITE_API_URL;
         const response = await axios.post(`${apiUrl}/upload/incomming/save-invalid`, {
           invalidDocId,
           documentFileId,

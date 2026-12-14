@@ -65,7 +65,7 @@ export default function InvalidDocumentsTable() {
   useEffect(() => {
     async function fetchData() {
       try {
-        const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
+        const apiUrl = import.meta.env.VITE_API_URL;
         const response = await axios.get<{ data: InvalidDocument[]; total: number }>(
           `${apiUrl}/invalid-documents`,
         );

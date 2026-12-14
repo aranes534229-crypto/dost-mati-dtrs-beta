@@ -29,7 +29,7 @@ const DivisionMultiSelect: React.FC<DivisionMultiSelectProps> = ({
   useEffect(() => {
     async function fetchDivisions() {
       try {
-        const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
+        const apiUrl = import.meta.env.VITE_API_URL;
         const response = await axios.get(`${apiUrl}/divisions`);
         console.log("[DivisionMultiSelect] /divisions raw response:", response.data);
 

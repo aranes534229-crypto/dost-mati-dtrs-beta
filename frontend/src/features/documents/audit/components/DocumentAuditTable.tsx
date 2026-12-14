@@ -62,7 +62,6 @@ export default function DocumentAuditTable({
     goFirst,
     goPrevious,
     goNext,
-    desktopScrollRef,
   } = useDocumentAuditsTable();
 
   const columns: TableShellColumn<DocumentAudit>[] = [
@@ -154,7 +153,6 @@ export default function DocumentAuditTable({
         hasFilters ? "No audit records match your filters." : "No audit records yet."
       }
       getRowKey={(row) => row.id}
-      desktopScrollRef={desktopScrollRef}
       maxTableHeight={maxTableHeight}
       renderToolbar={() => (
         <DocumentAuditFilters

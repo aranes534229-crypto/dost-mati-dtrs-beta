@@ -38,7 +38,7 @@ export default function RoutedDivisionsModal({
     async function fetchDivisions() {
       setLoadingDivisions(true);
       try {
-        const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
+        const apiUrl = import.meta.env.VITE_API_URL;
         const response = await axios.get<DivisionListItem[]>(`${apiUrl}/divisions`);
         setAvailableDivisions(response.data);
       } catch (error) {
