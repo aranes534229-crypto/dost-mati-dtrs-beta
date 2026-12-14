@@ -2,8 +2,13 @@ import { ConflictException, Injectable, NotFoundException } from "@nestjs/common
 import { CommandHandler, ICommandHandler } from "@nestjs/cqrs";
 import { DataSource } from "typeorm";
 import { capitalizeWords } from "../../../../../util/capitalizer";
+import {
+  NotificationAudience,
+  NotificationType,
+} from "../../../../notification/enum/notification.enum";
 import { AdminNotificationService } from "../../../../notification/services/admin-notification.service";
 import { UserNotificationService } from "../../../../notification/services/user-notification.service";
+import { NotificationRealtimePublisher } from "../../../../notification-realtime/services/notification-realtime-publisher.service";
 import { DocumentAuditDirection } from "../../../audit/entity/document-audit.entity";
 import { DocumentAuditService } from "../../../audit/service/document-audit.service";
 import { DocumentFileService } from "../../../document-file/service/document-file.service";
@@ -27,15 +32,15 @@ export class CreateIncomingFromQueueHandler
     private readonly documentFileService: DocumentFileService,
     private readonly counterService: AssignmentCounterService,
     private readonly documentAudit: DocumentAuditService,
-
     private readonly adminNotification: AdminNotificationService,
     private readonly userNotification: UserNotificationService,
+    private readonly realtimePublisher: NotificationRealtimePublisher,
   ) {}
 
   async execute(command: CreateIncomingFromQueueCommand) {
     const { queueId, dto, uploaderId } = command;
 
-    return this.dataSource.transaction(async (manager) => {
+    const result = await this.dataSource.transaction(async (manager) => {
       await this.incomingWriteRepository.acquireLock(
         manager,
         capitalizeWords(dto.subject),
@@ -48,13 +53,14 @@ export class CreateIncomingFromQueueHandler
         force: dto.force,
       });
 
-      if (duplicateResult.type === "conflict")
+      if (duplicateResult.type === "conflict") {
         throw new ConflictException({
           code: "INCOMING_DOCUMENT_DUPLICATE_CONFLICT",
           message:
             "An incoming document with the same subject and document source already exists.",
           conflicts: duplicateResult.conflicts,
         });
+      }
 
       const queue = await this.extractedDocumentQueueService.approveIfPending(
         queueId,
@@ -87,8 +93,7 @@ export class CreateIncomingFromQueueHandler
       const code = generateDocumentCode("incoming", savedDocument.tracking_sequence);
       await this.documentFileService.updateCode(documentFileId, code, manager);
 
-      // create assignment counter matrix (global counter only; routing
-      // counters are created when a division is routed to the document)
+      // Create assignment counter matrix.
       await this.counterService.createIncomingDocumentCount(savedDocument.id, manager);
 
       await this.documentAudit.recordCreatedFromQueue(
@@ -102,17 +107,20 @@ export class CreateIncomingFromQueueHandler
         manager,
       );
 
-      await this.adminNotification.notifyIncomingCreatedFromQueue(
-        {
-          documentId: savedDocument.id,
-          documentCode: code,
-          subject: savedDocument.subject,
-          actorId: uploaderId,
-        },
-        manager,
-      );
+      // Persist admin notification.
+      const adminNotification =
+        await this.adminNotification.notifyIncomingCreatedFromQueue(
+          {
+            documentId: savedDocument.id,
+            documentCode: code,
+            subject: savedDocument.subject,
+            actorId: uploaderId,
+          },
+          manager,
+        );
 
-      await this.userNotification.notifyQueueDocumentApproved(
+      // Persist uploader notification.
+      const userNotification = await this.userNotification.notifyQueueDocumentApproved(
         {
           queueDocumentId: queueId,
           receiverId: documentFile.uploader_id ?? "",
@@ -126,7 +134,37 @@ export class CreateIncomingFromQueueHandler
         id: savedDocument.id,
         documentFileId,
         code,
+        adminNotificationId: adminNotification.id,
+        userNotificationId: userNotification.id,
+        receiverId: documentFile.uploader_id,
       };
     });
+
+    // Publish admin notification after successful transaction commit.
+    this.realtimePublisher.publishCreated({
+      id: result.adminNotificationId,
+      type: NotificationType.INCOMING_CREATED_FROM_QUEUE,
+      audience: NotificationAudience.ADMIN_AND_SUPER_ADMIN,
+      receiverId: null,
+      divisionId: null,
+      actorId: uploaderId,
+    });
+
+    // Publish uploader notification after successful transaction commit.
+    if (result.receiverId) {
+      this.realtimePublisher.publishCreated({
+        id: result.userNotificationId,
+        type: NotificationType.QUEUE_DOCUMENT_APPROVED,
+        audience: NotificationAudience.USER,
+        receiverId: result.receiverId,
+        divisionId: null,
+        actorId: uploaderId,
+      });
+    }
+
+    // Keep internal notification metadata out of the API response.
+    const { adminNotificationId, userNotificationId, receiverId, ...response } = result;
+
+    return response;
   }
 }

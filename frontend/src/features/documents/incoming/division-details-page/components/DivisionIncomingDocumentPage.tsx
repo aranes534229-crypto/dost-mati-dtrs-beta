@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import PageMeta from "../../../../../components/common/PageMeta";
+import { useNotificationRealtime } from "../../../../realtime/providers/notification-realtime.provider";
 import DetailsPageHeader from "../../detials-page/components/DetialsPageHeader";
 import DetailsPageSkeleton from "../../detials-page/components/DetialsPageSkeleton";
 import { panelDomId, tabDomId } from "../../detials-page/constant";
@@ -15,6 +17,22 @@ import DivisionDetailsTabs from "./DivisionDetailsTabs";
 export default function DivisionIncomingDocumentDetailsPage() {
   const { tab, setTab, doc, trackingNo, isLoading, retry, progress, file, statusModal } =
     useDivisionIncomingDocumentDetailsPage();
+
+  const { joinIncomingDocument, leaveIncomingDocument } = useNotificationRealtime();
+
+  // Join the dedicated room for this document so realtime assignment changes
+  // (created for either division or main office) invalidate the details page queries.
+  useEffect(() => {
+    if (!doc?.id) {
+      return;
+    }
+
+    joinIncomingDocument(doc.id);
+
+    return () => {
+      leaveIncomingDocument(doc.id);
+    };
+  }, [doc?.id, joinIncomingDocument, leaveIncomingDocument]);
 
   return (
     <>

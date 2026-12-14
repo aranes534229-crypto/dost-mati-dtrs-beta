@@ -332,24 +332,18 @@ export class NotificationRepository {
       return false;
     }
 
-    const { userId } = scope;
-
-    const result = await accessibleQuery
-      .select("1")
+    return accessibleQuery
+      .andWhere("notification.actorId IS DISTINCT FROM :userId", {
+        userId: scope.userId,
+      })
       .andWhere(
-        `
-        NOT EXISTS (
-          SELECT 1
-          FROM notification_on_read notification_read
-          WHERE notification_read.notification_id = notification.id
-            AND notification_read.reader_id = :readerId
-        )
-      `,
-        { readerId: userId },
+        `NOT EXISTS (
+        SELECT 1
+        FROM notification_on_read notification_read
+        WHERE notification_read.notification_id = notification.id
+          AND notification_read.reader_id = :userId
+      )`,
       )
-      .limit(1)
-      .getRawOne();
-
-    return !!result;
+      .getExists();
   }
 }

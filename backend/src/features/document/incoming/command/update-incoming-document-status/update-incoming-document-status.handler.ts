@@ -8,6 +8,8 @@ import { CommandHandler, ICommandHandler } from "@nestjs/cqrs";
 import { DataSource } from "typeorm";
 import { AdminNotificationService } from "../../../../notification/services/admin-notification.service";
 import { DivisionNotificationService } from "../../../../notification/services/division-notification.service";
+import { NotificationAudience, NotificationType } from "../../../../notification/enum/notification.enum";
+import { NotificationRealtimePublisher } from "../../../../notification-realtime/services/notification-realtime-publisher.service";
 import { DocumentFileService } from "../../../document-file/service/document-file.service";
 import { IncomingDocumentStatus } from "../../entities/incoming-document-entity";
 import { IncomingDocumentsReadRepository } from "../../repository/incoming-document-repository/active/incoming-document.read.repository";
@@ -34,13 +36,14 @@ export class UpdateIncomingDocumentStatusHandler
 
     private readonly adminNotification: AdminNotificationService,
     private readonly divisionNotification: DivisionNotificationService,
+    private readonly notificationRealtimePublisher: NotificationRealtimePublisher,
   ) {}
 
   async execute(command: UpdateIncomingDocumentStatusCommand): Promise<void> {
     const { incomingDocumentId, statusTo, changedBy, remarks, change_by_division_id } =
       command;
 
-    await this.dataSource.transaction(async (manager) => {
+    const result = await this.dataSource.transaction(async (manager) => {
       // If change_by_division_id is provided, the request was initiated by a division user.
       // Validate that the user's assigned division is currently routed to this document.
       await this.validateDivisionRouting(incomingDocumentId, change_by_division_id);
@@ -100,7 +103,7 @@ export class UpdateIncomingDocumentStatusHandler
         newStatus: statusTo,
       });
 
-      await this.adminNotification.notifyIncomingStatusChanged(
+      const adminNotificationResult = await this.adminNotification.notifyIncomingStatusChanged(
         {
           previousStatus: statusFrom,
           newStatus: statusTo,
@@ -115,22 +118,50 @@ export class UpdateIncomingDocumentStatusHandler
       const routedDivisions =
         await this.routingRepository.findAllByIncomingDocumentId(incomingDocumentId);
 
-      await this.divisionNotification.notifyDivisionDocumentStatusChanged(
-        {
-          documentId: incomingDocument.id,
-          documentCode: documentFile.code,
-          subject: incomingDocument.subject,
-          actorId: changedBy,
-          previousStatus: statusFrom,
-          newStatus: incomingDocument.status,
-          divisions: routedDivisions.map((routing) => ({
-            divisionId: routing.division_id,
-            divisionName: routing.division.division_name,
-          })),
-        },
-        manager,
-      );
+      const divisionNotificationResults =
+        await this.divisionNotification.notifyDivisionDocumentStatusChanged(
+          {
+            documentId: incomingDocument.id,
+            documentCode: documentFile.code,
+            subject: incomingDocument.subject,
+            actorId: changedBy,
+            previousStatus: statusFrom,
+            newStatus: incomingDocument.status,
+            divisions: routedDivisions.map((routing) => ({
+              divisionId: routing.division_id,
+              divisionName: routing.division.division_name,
+            })),
+          },
+          manager,
+        );
+      return {
+        adminNotificationResult,
+        divisionNotificationResults,
+      };
     });
+
+    // Broadcast realtime status-change events so subscribed clients
+    // (admins, super admins, and each routed division) invalidate their
+    // document queries as soon as the status changes.
+    this.notificationRealtimePublisher.publishCreated({
+      id: result.adminNotificationResult.id,
+      type: NotificationType.INCOMING_STATUS_CHANGED,
+      audience: NotificationAudience.ADMIN_AND_SUPER_ADMIN,
+      receiverId: null,
+      divisionId: null,
+      actorId: changedBy,
+    });
+
+    for (const divisionNotification of result.divisionNotificationResults) {
+      this.notificationRealtimePublisher.publishCreated({
+        id: divisionNotification.id,
+        type: NotificationType.DIVISION_DOCUMENT_STATUS_CHANGED,
+        audience: NotificationAudience.DIVISION,
+        receiverId: null,
+        divisionId: divisionNotification.divisionId,
+        actorId: changedBy,
+      });
+    }
   }
 
   private async validateDivisionRouting(

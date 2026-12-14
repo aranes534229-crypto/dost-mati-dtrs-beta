@@ -14,7 +14,5 @@ export async function findIncomingDocumentActivities(
     { params },
   );
 
-  console.log("test:d ", response.data);
-
   return response.data;
 }

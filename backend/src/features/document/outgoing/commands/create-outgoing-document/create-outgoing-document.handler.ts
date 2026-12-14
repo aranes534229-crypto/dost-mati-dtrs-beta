@@ -5,7 +5,12 @@ import { FileDeletionJobService } from "../../../../../storage/file-deletion/fil
 import { buildDocumentKey } from "../../../../../storage/s3/buildDocumentKey";
 import { S3Service } from "../../../../../storage/s3/s3.service";
 import { capitalizeWords } from "../../../../../util/capitalizer";
+import {
+  NotificationAudience,
+  NotificationType,
+} from "../../../../notification/enum/notification.enum";
 import { AdminNotificationService } from "../../../../notification/services/admin-notification.service";
+import { NotificationRealtimePublisher } from "../../../../notification-realtime/services/notification-realtime-publisher.service";
 import { DocumentAuditDirection } from "../../../audit/entity/document-audit.entity";
 import { DocumentAuditService } from "../../../audit/service/document-audit.service";
 import { DocumentFileService } from "../../../document-file/service/document-file.service";
@@ -27,11 +32,11 @@ export class CreateOutgoingDocumentHandler
     private readonly dataSource: DataSource,
     private readonly documentFileService: DocumentFileService,
     private readonly s3Service: S3Service,
-    private readonly eventBus: EventBus,
     private readonly documentAudit: DocumentAuditService,
 
     private readonly fileDeletion: FileDeletionJobService,
     private readonly notification: AdminNotificationService,
+    private readonly realtimePublisher: NotificationRealtimePublisher,
   ) {}
 
   async execute(command: CreateOutgoingDocumentCommand) {
@@ -102,7 +107,7 @@ export class CreateOutgoingDocumentHandler
           manager,
         );
 
-        await this.notification.notifyOutgoingCreated(
+        const notification = await this.notification.notifyOutgoingCreated(
           {
             documentId: savedDocument.id,
             documentCode: code,
@@ -117,23 +122,25 @@ export class CreateOutgoingDocumentHandler
         await this.fileDeletion.confirmUpload(manager, cleanupJobId);
 
         return {
-          id: savedDocument.id,
-          documentFileId: documentFile.id,
-          code,
+          res: {
+            id: savedDocument.id,
+            documentFileId: documentFile.id,
+            code,
+          },
+          notification,
         };
       });
 
-      // this.eventBus.publish(
-      //   new OutgoingDocumentCreatedEvent(
-      //     result.id,
-      //     result.documentFileId,
-      //     uploaderId,
-      //     dto.subject,
-      //     dto.to,
-      //   ),
-      // );
+      this.realtimePublisher.publishCreated({
+        id: result.notification.id,
+        type: NotificationType.OUTGOING_CREATED,
+        audience: NotificationAudience.ADMIN_AND_SUPER_ADMIN,
+        receiverId: null,
+        divisionId: null,
+        actorId: uploaderId,
+      });
 
-      return result;
+      return result.res;
     } catch (error) {
       await this.fileDeletion.cleanupFailedUpload(
         objectKey,

@@ -3,6 +3,7 @@ import { TypeOrmModule } from "@nestjs/typeorm";
 import { FileDeletionModule } from "../../../storage/file-deletion/file-deletion.module";
 import { StorageModule } from "../../../storage/storage.module";
 import { NotificationModule } from "../../notification/notification.module";
+import { NotificationRealtimeModule } from "../../notification-realtime/notification-realtime.module";
 import { DocumentFileModule } from "../document-file/document-file.module";
 import { ExtractionModule } from "../extraction/extraction.module";
 import { ExtractionQueueController } from "./controllers/extracted-document-queue.controller";
@@ -24,6 +25,7 @@ import { InvalidateExtractedDocumentQueueUseCase } from "./use-cases/invalidate-
     StorageModule,
     FileDeletionModule,
     NotificationModule,
+    NotificationRealtimeModule,
   ],
   controllers: [ExtractionQueueController],
   providers: [

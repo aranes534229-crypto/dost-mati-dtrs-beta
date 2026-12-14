@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { Module } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
 import { CqrsModule } from "@nestjs/cqrs";
+import { EventEmitterModule } from "@nestjs/event-emitter";
 import { IdempotencyModule } from "@nestjs/idempotency";
 import { ScheduleModule } from "@nestjs/schedule";
 import { ServeStaticModule } from "@nestjs/serve-static";
@@ -21,11 +22,13 @@ import { ExtractionModule } from "./features/document/extraction/extraction.modu
 import { IncomingDocumentModule } from "./features/document/incoming/incoming.module";
 import { OutgoingDocumentModule } from "./features/document/outgoing/ougoing.module";
 import { NotificationModule } from "./features/notification/notification.module";
+import { NotificationRealtimeModule } from "./features/notification-realtime/notification-realtime.module";
 import { PermissionsModule } from "./features/permissions/permissions.module";
 import { UserModule } from "./features/user/user.module";
 
 @Module({
   imports: [
+    EventEmitterModule.forRoot(),
     ScheduleModule.forRoot(),
     CqrsModule.forRoot(),
     ThrottlerModule.forRoot({
@@ -73,6 +76,7 @@ import { UserModule } from "./features/user/user.module";
 
     DocumentAuditModule,
     NotificationModule,
+    NotificationRealtimeModule,
   ],
   controllers: [AppController],
   providers: [AppService, TypeOrmIdempotencyStore, IdempotencyCleanupService],

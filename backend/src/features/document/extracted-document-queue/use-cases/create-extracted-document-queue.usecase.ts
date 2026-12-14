@@ -3,7 +3,12 @@ import { DataSource } from "typeorm";
 import { FileDeletionJobService } from "../../../../storage/file-deletion/file-deletion.service";
 import { buildDocumentKey } from "../../../../storage/s3/buildDocumentKey";
 import { S3Service } from "../../../../storage/s3/s3.service";
+import {
+  NotificationAudience,
+  NotificationType,
+} from "../../../notification/enum/notification.enum";
 import { AdminNotificationService } from "../../../notification/services/admin-notification.service";
+import { NotificationRealtimePublisher } from "../../../notification-realtime/services/notification-realtime-publisher.service";
 import { DocumentFileService } from "../../document-file/service/document-file.service";
 import { DocumentTrackingTokenService } from "../../document-file/service/document-tracking-token.service";
 import { ExtractionService } from "../../extraction/extraction.service";
@@ -31,6 +36,7 @@ export class CreateExtractedDocumentQueueUseCase {
     private readonly s3Service: S3Service,
     private readonly fileDeletion: FileDeletionJobService,
     private readonly adminNotification: AdminNotificationService,
+    private readonly realtimePublisher: NotificationRealtimePublisher,
   ) {}
 
   async execute(
@@ -66,7 +72,7 @@ export class CreateExtractedDocumentQueueUseCase {
     try {
       await this.s3Service.upload(objectKey, file.buffer, file.mimetype);
 
-      return await this.dataSource.transaction(async (manager) => {
+      const result = await this.dataSource.transaction(async (manager) => {
         const documentFile = await this.documentFileService.create(
           {
             file_name: file.originalname,
@@ -95,15 +101,29 @@ export class CreateExtractedDocumentQueueUseCase {
         const subject =
           extracted.fields.find((item) => item.field === "subject")?.value ?? null;
 
-        await this.adminNotification.notifyQueueDocumentCreated(
+        const notification = await this.adminNotification.notifyQueueDocumentCreated(
           { queueDocumentId: queue.id, subject, actorId: user_id },
           manager,
         );
 
         await this.fileDeletion.confirmUpload(manager, cleanupJobId);
 
-        return { ...resolved, trackingToken };
+        return {
+          data: { ...resolved, trackingToken },
+          notificationId: notification.id,
+        };
       });
+
+      this.realtimePublisher.publishCreated({
+        id: result.notificationId,
+        type: NotificationType.QUEUE_DOCUMENT_CREATED,
+        audience: NotificationAudience.ADMIN_AND_SUPER_ADMIN,
+        receiverId: null,
+        divisionId: null,
+        actorId: user_id,
+      });
+
+      return result.data;
     } catch (error) {
       await this.fileDeletion.cleanupFailedUpload(objectKey, cleanupJobId, error);
       throw error;

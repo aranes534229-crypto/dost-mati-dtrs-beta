@@ -18,8 +18,6 @@ import { FindNotificationsUseCase } from "../usecase/find-notification-usecase";
 import { MarkAllNotificationsAsReadUseCase } from "../usecase/mark-all-notification-as-read.usecase";
 import { MarkNotificationAsReadUseCase } from "../usecase/mark-notification-as-read.usecase";
 
-type NewType = AuthenticatedRequest;
-
 @Controller("notifications")
 export class NotificationController {
   constructor(
@@ -31,7 +29,7 @@ export class NotificationController {
 
   @Get()
   @Roles(Role.SuperAdmin, Role.Admin, Role.ReceiverOfficer, Role.Division)
-  findAll(@Query() query: FindNotificationsQueryDto, @Req() req: NewType) {
+  findAll(@Query() query: FindNotificationsQueryDto, @Req() req: AuthenticatedRequest) {
     return this.findNotificationsUseCase.execute(query, req.user);
   }
 

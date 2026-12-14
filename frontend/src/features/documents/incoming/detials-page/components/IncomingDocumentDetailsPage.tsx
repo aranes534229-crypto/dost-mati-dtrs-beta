@@ -1,6 +1,8 @@
 import { Archive, QrCode } from "lucide-react";
+import { useEffect } from "react";
 import PageMeta from "../../../../../components/common/PageMeta";
 import type { KebabAction } from "../../../../../components/ui/kebab-menu/KebabMenu";
+import { useNotificationRealtime } from "../../../../realtime/providers/notification-realtime.provider";
 import ActivityTab from "../../shared/activity/components/ActivityTab";
 import ArchiveDocumentModal from "../../shared/archive/compomemts/ArchiveDocumentModal";
 import ChangeStatusModal from "../../shared/component/modal/ChangeStatusModal";
@@ -31,6 +33,22 @@ export default function IncomingDocumentDetailsPage() {
     archiveModal,
     trackingModal,
   } = useIncomingDocumentDetailsPage();
+
+  const { joinIncomingDocument, leaveIncomingDocument } = useNotificationRealtime();
+
+  // Join the dedicated room for this document so realtime assignment changes
+  // (created for either division or main office) invalidate the details page queries.
+  useEffect(() => {
+    if (!doc?.id) {
+      return;
+    }
+
+    joinIncomingDocument(doc.id);
+
+    return () => {
+      leaveIncomingDocument(doc.id);
+    };
+  }, [doc?.id, joinIncomingDocument, leaveIncomingDocument]);
 
   const headerActions: KebabAction[] = [
     {

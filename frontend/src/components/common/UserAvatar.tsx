@@ -39,7 +39,6 @@ const normalize = (value: string) => value.trim().replace(/\s+/g, " ");
 const SUFFIX_TOKEN = /^(jr|sr|ii|iii|iv)\.?$/i;
 /** First + last initial, ignoring suffixes. "" when there is no usable name. */
 function getInitials(name: string | null | undefined): string {
-  console.log("Name: ", name);
   const tokens = normalize(name ?? "")
     .split(" ")
     .filter((t) => t && !SUFFIX_TOKEN.test(t));

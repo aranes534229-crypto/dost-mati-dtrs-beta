@@ -6,7 +6,12 @@ import {
 } from "@nestjs/common";
 import { CommandHandler, ICommandHandler } from "@nestjs/cqrs";
 import { DataSource } from "typeorm";
+import {
+  NotificationAudience,
+  NotificationType,
+} from "../../../../notification/enum/notification.enum";
 import { AdminNotificationService } from "../../../../notification/services/admin-notification.service";
+import { NotificationRealtimePublisher } from "../../../../notification-realtime/services/notification-realtime-publisher.service";
 import { DocumentFileService } from "../../../document-file/service/document-file.service";
 import {
   OutgoingDocumentEntity,
@@ -27,12 +32,13 @@ export class UpdateOutgoingDocumentStatusHandler
     private readonly outgoingDocumenrReadRepository: OutgoingDocumentReadRepository,
     private readonly notification: AdminNotificationService,
     private readonly documentFile: DocumentFileService,
+    private readonly realtimePublisher: NotificationRealtimePublisher,
   ) {}
 
   async execute(command: UpdateOutgoingDocumentStatusCommand): Promise<void> {
     const { id, status, received_by, date_received, changedBy } = command;
 
-    await this.dataSource.transaction(async (manager) => {
+    const result = await this.dataSource.transaction(async (manager) => {
       const outgoingDocument = await this.outgoingDocumenrReadRepository.findForUpdate(
         manager,
         id,
@@ -51,13 +57,13 @@ export class UpdateOutgoingDocumentStatusHandler
 
       if (!documentFile) {
         throw new NotFoundException(
-          "We could not find the incoming document. It may have been moved or deleted.",
+          "We could not find the outgoing document file. It may have been moved or deleted.",
         );
       }
 
       if (!documentFile.code) {
         throw new NotFoundException(
-          "This incoming document is missing a tracking code and cannot be processed.",
+          "This outgoing document is missing a tracking code and cannot be processed.",
         );
       }
 
@@ -92,7 +98,7 @@ export class UpdateOutgoingDocumentStatusHandler
         throw new ConflictException("Outgoing document could not be updated.");
       }
 
-      await this.notification.notifyOutgoingStatusChanged(
+      const notification = await this.notification.notifyOutgoingStatusChanged(
         {
           previousStatus: outgoingDocument.status,
           newStatus: status,
@@ -103,6 +109,20 @@ export class UpdateOutgoingDocumentStatusHandler
         },
         manager,
       );
+
+      return {
+        notificationId: notification.id,
+      };
+    });
+
+    // Publish only after the database transaction successfully commits.
+    this.realtimePublisher.publishCreated({
+      id: result.notificationId,
+      type: NotificationType.OUTGOING_STATUS_CHANGED,
+      audience: NotificationAudience.ADMIN_AND_SUPER_ADMIN,
+      receiverId: null,
+      divisionId: null,
+      actorId: changedBy,
     });
   }
 

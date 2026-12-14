@@ -8,6 +8,7 @@ import { NotificationOnReadRepository } from "./repository/notification-on-read.
 import { AdminNotificationService } from "./services/admin-notification.service";
 import { DivisionNotificationService } from "./services/division-notification.service";
 import { NotificationService } from "./services/notification.service";
+import { NotificationCleanupService } from "./services/notification-cleanup.service";
 import { UserNotificationService } from "./services/user-notification.service";
 import { FindNotificationsUseCase } from "./usecase/find-notification-usecase";
 import { MarkAllNotificationsAsReadUseCase } from "./usecase/mark-all-notification-as-read.usecase";
@@ -28,6 +29,8 @@ import { MarkNotificationAsReadUseCase } from "./usecase/mark-notification-as-re
     FindNotificationsUseCase,
     MarkNotificationAsReadUseCase,
     MarkAllNotificationsAsReadUseCase,
+
+    NotificationCleanupService,
   ],
   exports: [
     AdminNotificationService,

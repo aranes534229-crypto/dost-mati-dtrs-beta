@@ -134,6 +134,7 @@ export class AuthenticationService {
         sub: user.id,
         email: user.email,
         role_id: user.role_id,
+        division_id: user.division_id,
       },
       { expiresIn: "15m" },
     );

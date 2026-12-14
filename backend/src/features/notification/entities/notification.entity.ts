@@ -42,6 +42,7 @@ import { NotificationOnReadEntity } from "./notification-on-read.entity";
 @Index("idx_notifications_audience_created", ["audience", "createdAt", "id"])
 @Index("idx_notifications_receiver_created", ["receiverId", "createdAt", "id"])
 @Index("idx_notifications_division_created", ["divisionId", "createdAt", "id"])
+@Index("idx_notifications_created_id", ["createdAt", "id"])
 export class NotificationEntity {
   @PrimaryGeneratedColumn("uuid")
   id: string;

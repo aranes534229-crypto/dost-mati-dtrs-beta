@@ -6,6 +6,7 @@ import { buildDocumentKey } from "../../../../../storage/s3/buildDocumentKey";
 import { S3Service } from "../../../../../storage/s3/s3.service";
 import { capitalizeWords } from "../../../../../util/capitalizer";
 import { AdminNotificationService } from "../../../../notification/services/admin-notification.service";
+import { NotificationRealtimePublisher } from "../../../../notification-realtime/services/notification-realtime-publisher.service";
 import { DocumentAuditDirection } from "../../../audit/entity/document-audit.entity";
 import { DocumentAuditService } from "../../../audit/service/document-audit.service";
 import { DocumentFileService } from "../../../document-file/service/document-file.service";
@@ -34,6 +35,8 @@ export class CreateIncomingDocumentHandler
     private readonly s3Service: S3Service,
     private readonly dataSource: DataSource,
     private readonly adminNotification: AdminNotificationService,
+
+    private readonly notificationRealtimePublisher: NotificationRealtimePublisher,
   ) {}
 
   async execute(command: CreateIncomingDocumentCommand) {
@@ -47,7 +50,7 @@ export class CreateIncomingDocumentHandler
     const cleanupJobId = await this.fileDeletion.protectUpload(objectKey);
 
     try {
-      return await this.dataSource.transaction(async (manager) => {
+      const res = await this.dataSource.transaction(async (manager) => {
         await this.incomingWriteRepository.acquireLock(
           manager,
           capitalizeWords(dto.subject),
@@ -118,7 +121,7 @@ export class CreateIncomingDocumentHandler
 
         const trackingToken = await this.trackingService.create(documentFile.id, manager);
 
-        await this.adminNotification.notifyIncomingCreated(
+        const notification = await this.adminNotification.notifyIncomingCreated(
           {
             documentId: savedDocument.id,
             documentCode: code,
@@ -133,12 +136,21 @@ export class CreateIncomingDocumentHandler
         await this.fileDeletion.confirmUpload(manager, cleanupJobId);
 
         return {
-          id: savedDocument.id,
-          documentFileId: documentFile.id,
-          code,
-          trackingToken,
+          response: {
+            id: savedDocument.id,
+            documentFileId: documentFile.id,
+            code,
+            trackingToken,
+          },
+          notification,
         };
       });
+
+      if (res.notification) {
+        this.notificationRealtimePublisher.publishCreated(res.notification);
+      }
+
+      return res.response;
     } catch (error) {
       await this.fileDeletion.cleanupFailedUpload(
         objectKey,
